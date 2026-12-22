@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>活力247操練本</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f4f1ea; color: #222; }
-  main { max-width: 640px; margin: 0 auto; padding: 12px 12px 48px; }
+  body { margin: 0; font: 16px/1.5 "Chiron GoRound TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: #151412; background: var(--base, #f7f6f3); }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 12px 120px; }
   h1 { font-size: 24px; text-align: center; letter-spacing: 4px; margin: 12px 0; }
   h2 { font-size: 17px; margin: 0 0 8px; }
   h3 { font-size: 15px; margin: 12px 0 4px; }
   small { color: #666; font-weight: normal; }
-  section { background: #fff; border: 1px solid #ddd6c8; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  section { background: #fff; border: 1px solid rgba(20,18,24,.1); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
   label { display: block; margin-bottom: 8px; }
   input, select, textarea, button { font: inherit; }
-  input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-width: 0; padding: 8px; border: 1px solid #bbb; border-radius: 6px; background: #fff; color: inherit; }
-  input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: #2f6b4f; }
-  button { padding: 8px 14px; border: 1px solid #2f6b4f; border-radius: 6px; background: #2f6b4f; color: #fff; cursor: pointer; }
-  button.plain { background: #fff; color: #2f6b4f; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-width: 0; padding: 8px; border: 1.5px solid rgba(20,18,24,.1); border-radius: 12px; background: #fff; color: inherit; }
+  input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: #22c55e; }
+  button { padding: 8px 16px; border: 1px solid #141218; border-radius: 99px; background: #141218; color: #fff; font-weight: 600; cursor: pointer; }
+  button.plain { background: transparent; border-color: rgba(20,18,24,.2); color: #151412; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
-  th, td { border: 1px solid #ddd6c8; padding: 4px 1px; font-size: 14px; }
+  th, td { border: 1px solid rgba(20,18,24,.1); padding: 4px 1px; font-size: 14px; }
   td label { margin: 0; padding: 6px 0; }
   th:first-child { width: 30%; }
   .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -31,10 +32,45 @@
   .person select { width: 4.2em; flex: none; }
   .day { display: grid; grid-template-columns: 2.5em 1fr 1fr 4.5em; gap: 6px; margin-bottom: 6px; align-items: center; }
   .total { font-size: 22px; font-weight: bold; text-align: center; }
-  #status { position: fixed; bottom: 8px; right: 8px; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
+  #status { position: fixed; bottom: 8px; left: 8px; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
   #status:empty { display: none; }
+  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .themes button { height: 72px; border-radius: 14px; border: 1px solid rgba(20,18,24,.15); color: #151412; }
+  .themes button[aria-pressed=true] { border: 2px solid #151412; }
+  /* 深色版：color-scheme 讓時間、下拉、打勾框的原生樣式一起變深 */
+  .dark { color-scheme: dark; }
+  .dark body { color: #eef1fa; }
+  .dark section { background: #1c1d24; border-color: rgba(255,255,255,.1); }
+  .dark input:not([type=checkbox]):not([type=radio]), .dark select, .dark textarea { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+  .dark button { background: #eef1fa; border-color: #eef1fa; color: #14162a; }
+  .dark button.plain { background: transparent; border-color: rgba(255,255,255,.25); color: #eef1fa; }
+  .dark th, .dark td { border-color: rgba(255,255,255,.14); }
+  .dark small { color: #aab0c8; }
+  .dark a { color: #8ab4ff; }
+  .themes button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .themes button[data-theme=星夜] { color: #fff; }
+  .dark .themes button[aria-pressed=true] { border-color: #7af0ff; }
+  /* 小羊 */
+  button.pet, .dark button.pet { border: 0; border-radius: 0; background: none; padding: 0; display: block; width: 100%; }
+  .pet svg { width: 100%; overflow: visible; display: block; animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet .eyes { transition: transform .15s; }
+  .pet .lid { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+  .pet.hop svg { animation: hop .7s; }
+  .bubble { position: absolute; width: max-content; max-width: 60vw; background: #fff; color: #151412; border: 2px solid #151412; font-size: 14px; font-weight: 600; padding: 6px 11px; border-radius: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .bubble.on { opacity: 1; }
+  #buddy { position: fixed; right: 4px; bottom: -6px; width: 74px; z-index: 5; }
+  #buddy .bubble { right: 70%; bottom: 88%; border-radius: 14px 14px 3px 14px; }
+  .hero { width: 190px; margin: 3vh auto -14px; }
+  .hero .pet { position: relative; }
+  .hero .bubble { left: 74%; top: 8px; border-radius: 14px 14px 14px 3px; }
+  /* 打字時讓開；歡迎頁已經有大隻的 */
+  body:has(input:not([type=checkbox]):focus, textarea:focus) #buddy, body:has(.hero) #buddy { display: none; }
+  @keyframes breathe { 50% { transform: scale(1.03, .97); } }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  @keyframes hop { 20% { transform: scale(1.15, .82); } 50% { transform: translateY(-24px) scale(.92, 1.1); } 75% { transform: scale(1.08, .9); } }
+  @media (prefers-reduced-motion: reduce) { .pet svg, .pet .lid { animation: none !important; } }
   .item { width: 100%; text-align: left; margin-bottom: 6px; }
-  .welcome { text-align: center; padding: 14vh 0 0; }
+  .welcome { text-align: center; padding: 28px 18px 18px; position: relative; }
   .welcome p { font-size: 24px; font-weight: bold; line-height: 1.8; margin: 0 0 40px; }
   .welcome span, .welcome button { display: block; animation: rise .9s ease-out backwards; }
   .welcome span:nth-child(2) { animation-delay: .7s; }
@@ -48,6 +84,7 @@
   <h1>活力二四七操練本</h1>
   <div id="app"></div>
   <div id="status" role="status"></div>
+  <div id="buddy"></div>
 </main>
 <script src="score.js"></script>
 <script>
@@ -88,11 +125,71 @@ function weekBar(offset) {
     <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>下週 ›</button></div>`;
 }
 
+/* ---------- 小羊（暫代吉祥物：之後換掉 LAMB 這段 SVG） ---------- */
+const eye = (x) => `<g class="lid"><circle cx="${x}" cy="52" r="4" fill="#151412"/></g>`;
+const LAMB = `<svg viewBox="0 0 120 120" fill="#fff" stroke="#151412" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+  <path d="M22 118c0-24 16-36 38-36s38 12 38 36"/>
+  <path d="M30 40c-12-2-14-18-1-20 0-13 17-17 23-7 6-10 24-8 24 3 14-3 20 13 9 19 9 8 4 20-6 20 2 20-9 31-19 31S38 75 40 55c-12 1-19-8-10-15z"/>
+  <path d="M40 46c-12-2-22 4-24 12 9 5 20 1 26-4M80 46c12-2 22 4 24 12-9 5-20 1-26-4"/>
+  <g class="eyes" stroke="none">${eye(50)}${eye(70)}</g>
+  <path d="M54 68q6 6 12 0" fill="none"/></svg>`;
+const SAY = ['加油！', '今天晨興了嗎？', '我們一起竭力往前', '有你真好', '記得找活力伴禱告', '今天早點睡喔'];
+const petHtml = () => `<button type="button" class="pet" aria-label="小羊"><span class="bubble" aria-live="polite"></span>${LAMB}</button>`;
+let hush;
+function say(text = SAY[Math.floor(Math.random() * SAY.length)]) {
+  const pet = document.querySelector('.hero .pet') || document.querySelector('#buddy .pet');
+  const bubble = pet.querySelector('.bubble');
+  pet.classList.remove('hop'); void pet.offsetWidth; pet.classList.add('hop');
+  bubble.textContent = text; bubble.classList.add('on');
+  clearTimeout(hush); hush = setTimeout(() => bubble.classList.remove('on'), 2500);
+}
+document.getElementById('buddy').innerHTML = petHtml();
+addEventListener('click', (e) => { if (e.target.closest('.pet')) say(); });
+function lookAt(e) {
+  document.querySelectorAll('.pet').forEach((pet) => {
+    const r = pet.getBoundingClientRect();
+    const dx = e.clientX - r.x - r.width / 2, dy = e.clientY - r.y - r.height / 2, d = Math.hypot(dx, dy) || 1;
+    pet.querySelector('.eyes').style.transform = `translate(${(dx / d) * 4}px, ${(dy / d) * 4}px)`;
+  });
+}
+addEventListener('pointerdown', lookAt);
+addEventListener('pointermove', lookAt);
+// 時不時自己說一句
+setInterval(() => { if (!document.hidden && !document.querySelector('.bubble.on')) say(); }, 20000);
+
+/* ---------- 背景設定（只記在這支手機） ---------- */
+const THEMES = [
+  // 名稱, 底色
+  ['繪本', '#f7f6f3'], ['晨光', '#fbf5e6'], ['海洋', '#edf3f8'], ['森林', '#eef3ec'], ['櫻花', '#f9eff1'],
+  ['薰衣草', '#f2f0f8'], ['夕陽', '#f9f0e9'], ['薄荷', '#ebf5f1'], ['星夜', '#121318'],
+];
+function setTheme(name) {
+  const [chosen, base] = THEMES.find((t) => t[0] === name) || THEMES[0];
+  document.documentElement.classList.toggle('dark', chosen === '星夜');
+  document.documentElement.style.setProperty('--base', base);
+}
+setTheme(localStorage.getItem('hl247_theme'));
+
+function showSettings(back) {
+  status('');
+  const now = localStorage.getItem('hl247_theme') || THEMES[0][0];
+  app.innerHTML = `<section><button class="plain" id="back">‹ 返回</button></section>
+    <section><h2>背景設計</h2><div class="themes">${THEMES.map(([name, base]) =>
+      `<button data-theme="${name}" aria-pressed="${name === now}" style="background:${base}">${name}</button>`).join('')}</div></section>`;
+  scrollTo(0, 0);
+  document.getElementById('back').onclick = back;
+  app.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => {
+    localStorage.setItem('hl247_theme', b.dataset.theme);
+    setTheme(b.dataset.theme);
+    app.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  }; });
+}
+
 /* ---------- 歡迎頁 ---------- */
 function showWelcome() {
   status('');
-  app.innerHTML = `<div class="welcome"><p><span>歡迎你進入活力247操練</span><span>讓我們竭力往前</span></p>
-    <button id="student">學生</button><button class="plain" id="staff">服事者</button></div>`;
+  app.innerHTML = `<div class="hero">${petHtml()}</div><section class="welcome"><p><span>歡迎你進入活力247操練</span><span>讓我們竭力往前</span></p>
+    <button id="student">學生</button><button class="plain" id="staff">服事者</button></section>`;
   document.getElementById('student').onclick = showLogin;
   document.getElementById('staff').onclick = showStaffLogin;
 }
@@ -220,13 +317,16 @@ async function showWeek(me, offset) {
   status('');
   const data = row?.data || {};
   app.innerHTML = `<section><div class="row"><span>${esc(me.name)}${esc(me.gender)}・${esc(me.school)}</span>
-      <button class="plain" id="out">登出</button></div>${weekBar(offset)}</section>
+      <span><button class="plain" id="set">設定</button> <button class="plain" id="out">登出</button></span></div>${weekBar(offset)}</section>
     <div id="form">${formHtml(data)}</div>
     <section><h2>服事者的交通</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : '<small>本週還沒有回覆</small>'}</div></section>`;
   updateSums(data);
   document.getElementById('form').oninput = (e) => {
     const el = e.target;
+    const before = score(data).total;
     setPath(data, el.dataset.p, el.type === 'checkbox' ? el.checked : el.value);
+    const gain = score(data).total - before;
+    if (el.type === 'checkbox' && el.checked) say(gain > 0 ? `讚，+${gain} 分` : '很好！');
     updateSums(data);
     pending = { p_phone: me.phone, p_week: week, p_data: data };
     clearTimeout(timer);
@@ -234,6 +334,7 @@ async function showWeek(me, offset) {
   };
   const leave = async (next) => { await flush(); if (!pending) next(); };
   app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
+  document.getElementById('set').onclick = () => leave(() => showSettings(() => showWeek(me, offset)));
   document.getElementById('out').onclick = () => leave(() => { localStorage.removeItem('hl247_phone'); showWelcome(); });
 }
 
@@ -260,10 +361,11 @@ async function showStaffList(auth, offset) {
   // 服事者先回覆時會產生空白紀錄，不能算已填
   const filled = (s) => Object.keys(s.data || {}).length > 0;
   app.innerHTML = `<section><div class="row"><span>服事者 ${esc(res.name)}・${esc(res.schools.join('／'))}</span>
-      <button class="plain" id="out">登出</button></div>${weekBar(offset)}</section>
+      <span><button class="plain" id="set">設定</button> <button class="plain" id="out">登出</button></span></div>${weekBar(offset)}</section>
     <section>${res.students.length ? `<h2>本週已填 ${res.students.filter(filled).length}／${res.students.length} 人</h2>` : ''}${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
       <b>${esc(s.name)}</b> ${esc(s.gender)}・${esc(s.school)}<br>
       ${filled(s) ? `✅ 已填・總分 ${score(s.data).total}` : '⬜ 本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
+  document.getElementById('set').onclick = () => showSettings(() => showStaffList(auth, offset));
   document.getElementById('out').onclick = showWelcome;
   app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => showStaffList(auth, offset + Number(b.dataset.go)); });
   app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => showStudent(auth, offset, res.students[b.dataset.i]); });
@@ -285,6 +387,7 @@ function showStudent(auth, offset, s) {
     try {
       await rpc('staff_comment', { ...auth, p_student: s.phone, p_week: ymd(monday(offset)), p_comment: e.target.comment.value });
       status('已送出 ✓');
+      say('辛苦了，謝謝你的牧養！');
     } catch (err) { fail(err); }
   };
 }
