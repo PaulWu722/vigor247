@@ -110,7 +110,7 @@
   #stage #when input { width: 3.2em; height: 34px; padding: 2px; text-align: center; }
   /* 打字時讓舞台跟著捲走，才有空間；用 relative 版面不會跳 */
   body:has(#app input:not([type=checkbox]):focus, #app textarea:focus) #stage { position: relative; }
-  main:has(.welcome) h1 { display: none; }
+  main:has(.welcome) #stage { display: none; }
   @keyframes hop { 20% { transform: scale(1.15, .82); } 50% { transform: translateY(-24px) scale(.92, 1.1); } 75% { transform: scale(1.08, .9); } }
   @media (prefers-reduced-motion: reduce) { .pet img { animation: none !important; } }
   .item { width: 100%; text-align: left; margin-bottom: 6px; }
@@ -118,27 +118,37 @@
   main:has(.welcome, .entry) { box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding-bottom: 12px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
   .entry h2 { text-align: center; }
   .welcome { text-align: center; }
-  .elder { width: min(40vw, 150px); display: block; margin: 0 auto; }
   .greet { text-align: center; }
   .greet img { width: min(40vw, 150px); display: block; margin: 0 auto; }
-  .welcome .elder { width: min(70vw, 260px); margin-bottom: 8px; }
-  .welcome .say { font-size: 22px; font-weight: bold; line-height: 1.6; margin: 0 0 8px; animation: rise .7s ease-out backwards; }
-  .welcome .say:nth-of-type(2) { animation-delay: 1.1s; }
-  .welcome .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; animation: rise .7s ease-out 2.2s backwards; }
-  .welcome .links { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
-  .welcome .links button { background: none; border: 0; color: inherit; font-size: 14px; font-weight: normal; text-decoration: underline; padding: 6px; }
-  .welcome button.big, .welcome .pair button, .entry .pair button, .entry .grid button { padding: 14px; font-size: 18px; }
+  /* 開場三頁：滿版影片，按鈕疊在上面 */
+  body:has(.welcome) { background: #000; }
+  .welcome video { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .welcome .sound, .welcome footer { position: fixed; z-index: 11; }
+  .welcome .sound { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .welcome footer { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .welcome footer > :only-child { margin: 0 auto; }
+  .welcome footer .next { margin-left: auto; }
+  .welcome button { min-height: 44px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.7); color: #fff; }
+  .welcome .link { border: 0; font-size: 14px; font-weight: normal; text-decoration: underline; }
+  /* 三條線與下拉選單 */
+  #top button#set, .dark #top button#set { background: none; border: 0; padding: 4px; color: inherit; }
+  #menu { position: absolute; top: 48px; right: 12px; z-index: 9; min-width: 150px; display: flex; flex-direction: column; background: #fff; color: #151412; border: 2px solid #151412; border-radius: 16px; padding: 4px; }
+  #menu[hidden] { display: none; }
+  #menu button, .dark #menu button { background: none; border: 0; border-radius: 10px; color: inherit; padding: 10px 14px; }
+  .dark #menu { background: #1c1d24; color: #eef1fa; border-color: rgba(255,255,255,.35); }
+  .entry .pair button, .entry .grid button { padding: 14px; font-size: 18px; }
   .entry .pair, .entry .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .bar { height: 10px; border-radius: 9px; background: rgba(120,120,120,.18); overflow: hidden; margin-top: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .5s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-  @media (prefers-reduced-motion: reduce) { .welcome .say, .welcome .pair { animation: none; } }
+
 </style>
 </head>
 <body>
 <main>
   <div id="stage">
     <div id="head"><h1>活力二四七操練本</h1><div id="top" class="row"></div></div>
+    <nav id="menu" hidden></nav>
     <div id="mid"><div id="prev"></div><div id="petwrap"></div><div id="next"></div></div>
     <div id="when"></div>
   </div>
@@ -152,7 +162,28 @@
 const URL_ = 'https://gserdnkovlwfdgcaguqe.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_OkPLiqg_-Jnu1ywt8j-o0A_R_BFyIZN';
 const SCHOOLS = ['中興', '中教大', '中山醫', '朝陽、亞洲', '勤益', '中國醫', '中科、台體', '中台', '逢甲、僑光', '東海', '靜宜、弘光'];
-const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
+/* ---------- 語言（只記在這支手機）。資料庫一律存中文，英文只用在顯示 ---------- */
+const isEn = localStorage.getItem('hl247_lang') === 'en';
+const EN = {
+  中興: 'NCHU', 中教大: 'NTCU', 中山醫: 'CSMU', '朝陽、亞洲': 'Chaoyang / Asia', 勤益: 'Chin-Yi', 中國醫: 'CMU', '中科、台體': 'NUTC / NTUS', 中台: 'CTUST', '逢甲、僑光': 'Feng Chia / OCU', 東海: 'Tunghai', '靜宜、弘光': 'Providence / Hungkuang',
+  弟兄: 'Brother', 姊妹: 'Sister',
+  晨興享受: 'Morning revival', 個人禱告: 'Personal prayer', 一年讀經一遍進度: 'Bible-in-a-year reading', 天天追求生命讀經進度: 'Daily Life-study reading',
+  活力伴交通禱告: 'Vital companion fellowship & prayer', '每次至少交通5分鐘、禱告10分鐘，1次3分，最多12分': 'At least 5 min fellowship and 10 min prayer. 3 pts each, max 12',
+  福音傳講: 'Gospel preaching', '1人1分，最多10分': '1 pt per person, max 10',
+  家聚會: 'Home meetings', '陪晨興、讀牧養材料、晚禱等，1人3分，最多12分': 'Morning revival, shepherding materials, evening prayer, etc. 3 pts each, max 12',
+  主日聚會: "Lord's Day meeting", 邀約人: 'Invited someone', 申言稿: 'Prophecy draft', 主日申言: "Prophesied on Lord's Day", 禱告聚會: 'Prayer meeting', 讀經排: 'Bible reading group', 週六集中聚集: 'Saturday gathering',
+  碎渣收集犬: 'Crumb Puppy', 國度種子: 'Kingdom Seed', 活力豬小排: 'Vigor Piggy', 平安喜樂水: 'Peace & Joy Soda', 人生奧蜜蜂: 'Mystery Bee', 五餅鱷魚: 'Five Loaves Croc',
+  '加油！': 'Keep going!', '今天晨興了嗎？': 'Morning revival today?', 我們一起竭力往前: "Let's press on together", 有你真好: 'Glad you are here', 記得找活力伴禱告: 'Pray with your companion', 今天早點睡喔: 'Sleep early tonight',
+  好土小牧場: 'Good Soil Farm', 奶油方格手帳: 'Cream Grid', 杏桃色晨曦: 'Apricot Dawn', 櫻桃野餐布: 'Cherry Picnic', 薄荷海灣: 'Mint Bay', 薰衣草星夜: 'Lavender Night', 像素闖關草原: 'Pixel Meadow', 小雛菊植物誌: 'Daisy Garden', 深色夜間: 'Dark Mode',
+};
+const tr = (zh, en) => (isEn ? en ?? EN[zh] ?? zh : zh);
+if (isEn) {
+  document.documentElement.lang = 'en';
+  document.querySelector('#head h1').textContent = 'Vigor 247 Log';
+  document.getElementById('jump').setAttribute('aria-label', 'Jump to section');
+}
+const DAYS = isEn ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['一', '二', '三', '四', '五', '六', '日'];
+const dayName = (x) => (isEn ? x : `週${x}`);
 const app = document.getElementById('app');
 const status = (t) => { document.getElementById('status').textContent = t; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -169,7 +200,7 @@ async function rpc(fn, args) {
   if (!res.ok) throw new Error(body?.message || res.status);
   return body;
 }
-const fail = (e) => status('發生錯誤：' + e.message);
+const fail = (e) => status(tr('發生錯誤：', 'Error: ') + e.message);
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function monday(offset = 0) {
@@ -178,11 +209,12 @@ function monday(offset = 0) {
   return d;
 }
 function setHead(top = '', prev = '', next = '', when = '', jump = '') {
+  document.getElementById('menu').hidden = true;
   Object.entries({ top, prev, next, when, jump }).forEach(([id, html]) => { document.getElementById(id).innerHTML = html; });
 }
-const menuButton = '<button class="plain" id="set" aria-label="設定"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16"/></svg></button>';
-const scoreBox = '<div class="score">總分<b data-sum="total"></b></div>';
-const jumpBar = [['god', '神人生活'], ['people', '福音牧養'], ['meet', '聚會生活'], ['daily', '起床就寢讀書']]
+const menuButton = `<button class="plain" id="set" aria-label="${tr('設定', 'Settings')}"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16"/></svg></button>`;
+const scoreBox = `<div class="score">${tr('總分', 'Total')}<b data-sum="total"></b></div>`;
+const jumpBar = [['god', tr('神人生活', 'God-man')], ['people', tr('福音牧養', 'Gospel')], ['meet', tr('聚會生活', 'Meetings')], ['daily', tr('起床就寢讀書', 'Daily')]]
   .map(([id, name]) => `<button type="button" class="plain" data-to="s-${id}">${name}</button>`).join('');
 document.getElementById('jump').onclick = (e) => {
   const to = e.target.closest('[data-to]');
@@ -194,8 +226,8 @@ function weekHead(top, offset, { week = '', side = '', jump = '' } = {}) {
   b.setDate(b.getDate() + 6);
   const f = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
   setHead(top, '', side,
-    `<button class="plain" data-go="-1">‹ 上週</button><span>${f(a)}～${f(b)}</span>${week}
-     <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>下週 ›</button>`, jump);
+    `<button class="plain" data-go="-1">${tr('‹ 上週', '‹ Prev')}</button><span>${f(a)}～${f(b)}</span>${week}
+     <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>${tr('下週 ›', 'Next ›')}</button>`, jump);
 }
 
 /* ---------- 角色（選的那隻記在這支手機） ---------- */
@@ -208,11 +240,11 @@ function petHtml() {
   const found = CHARS.find((c) => c[0] === localStorage.getItem(charKey()));
   if (!found) return '';
   const [id, name] = found;
-  return `<button type="button" class="pet"><span class="bubble" aria-live="polite"></span>${charImg(id, '')}<b>${name}</b></button>`;
+  return `<button type="button" class="pet"><span class="bubble" aria-live="polite"></span>${charImg(id, '')}<b>${tr(name)}</b></button>`;
 }
 const drawPet = () => { document.getElementById('petwrap').innerHTML = petHtml(); };
 let hush;
-function say(text = SAY[Math.floor(Math.random() * SAY.length)]) {
+function say(text = tr(SAY[Math.floor(Math.random() * SAY.length)])) {
   const pet = document.querySelector('#stage .pet');
   if (!pet) return;
   const bubble = pet.querySelector('.bubble');
@@ -243,79 +275,147 @@ function setTheme(name) {
 setTheme(localStorage.getItem('hl247_theme'));
 
 const logout = () => { localStorage.setItem('hl247_last', localStorage.getItem('hl247_phone')); localStorage.removeItem('hl247_phone'); drawPet(); showHome(); };
-function showSettings(back, onLogout) {
+// 分頁共用外框：上面一定有「回到主畫面」
+function showPage(title, body, home) {
   status('');
-  const saved = localStorage.getItem('hl247_theme');
-  const now = saved === '星夜' ? '深色夜間' : THEMES.some((t) => t[0] === saved) ? saved : THEMES[0][0];
   setHead();
-  app.innerHTML = `<section><button class="plain" id="back">‹ 返回</button></section>
-    <section><h2>背景設計</h2><div class="themes">${THEMES.map(([name, base, image]) =>
-      `<button data-theme="${name}" aria-pressed="${name === now}" style="background-color:${base};background-image:${image ? `url(${image})` : 'none'}"><span>${name}</span></button>`).join('')}</div></section>
-    <section><button class="plain" id="out" style="width:100%">登出</button></section>`;
-  document.getElementById('out').onclick = onLogout;
+  app.innerHTML = `<section><button class="plain" id="home">${tr('回到主畫面', 'Back to home')}</button></section><section><h2>${title}</h2>${body}</section>`;
+  document.getElementById('home').onclick = home;
   scrollTo(0, 0);
-  document.getElementById('back').onclick = back;
-  app.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => {
-    localStorage.setItem('hl247_theme', b.dataset.theme);
-    setTheme(b.dataset.theme);
-    app.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-  }; });
 }
+const choices = (list, attr, now) => `<div class="row">${list.map(([v, label]) =>
+  `<button class="${v === now ? '' : 'plain'}" data-${attr}="${v}" aria-pressed="${v === now}">${label}</button>`).join('')}</div>`;
+
+const PAGES = {
+  lang(home) {
+    showPage('語言 / Language', choices([['zh', '中文'], ['en', 'English']], 'lang', isEn ? 'en' : 'zh'), home);
+    // 整頁重新載入，所有文字一次換好
+    app.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { localStorage.setItem('hl247_lang', b.dataset.lang); location.reload(); }; });
+  },
+  theme(home) {
+    const saved = localStorage.getItem('hl247_theme');
+    const now = saved === '星夜' ? '深色夜間' : THEMES.some((t) => t[0] === saved) ? saved : THEMES[0][0];
+    showPage(tr('背景設計', 'Background'), `<div class="themes">${THEMES.map(([name, base, image]) =>
+      `<button data-theme="${name}" aria-pressed="${name === now}" style="background-color:${base};background-image:${image ? `url(${image})` : 'none'}"><span>${tr(name)}</span></button>`).join('')}</div>`, home);
+    app.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => {
+      localStorage.setItem('hl247_theme', b.dataset.theme);
+      setTheme(b.dataset.theme);
+      app.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    }; });
+  },
+  music(home) {
+    showPage(tr('背景音樂', 'Background music'), choices([...TRACKS.map(([id, name]) => [id, tr(name)]), ['off', tr('不播放', 'Off')]], 'music', track()), home);
+    app.querySelectorAll('[data-music]').forEach((b) => { b.onclick = () => { setMusic(b.dataset.music); PAGES.music(home); }; });
+  },
+  out(home) {
+    showPage(tr('登出', 'Log out'), `<p>${tr('確定要登出嗎？', 'Log out now?')}</p><button id="out" style="width:100%">${tr('登出', 'Log out')}</button>`, home);
+    document.getElementById('out').onclick = logout;
+  },
+};
+
+// leave 讓呼叫端先把未儲存的資料送出
+function toggleMenu(home, leave = (next) => next()) {
+  const menu = document.getElementById('menu');
+  if (!menu.hidden) { menu.hidden = true; return; }
+  menu.innerHTML = [['lang', tr('語言', 'Language')], ['theme', tr('背景', 'Background')], ['music', tr('音樂', 'Music')], ['out', tr('登出', 'Log out')]]
+    .map(([id, name]) => `<button type="button" data-page="${id}">${name}</button>`).join('')
+    + `<button type="button" aria-label="${tr('收起選單', 'Close menu')}">▲</button>`;
+  menu.hidden = false;
+  menu.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    menu.hidden = true;
+    if (b.dataset.page) leave(() => PAGES[b.dataset.page](home));
+  };
+}
+addEventListener('click', (e) => { if (!e.target.closest('#menu, #set')) document.getElementById('menu').hidden = true; });
+
+/* ---------- 背景音樂（瀏覽器規定要先點一下畫面才能出聲） ---------- */
+const TRACKS = [['bgm', '神心渴望', 'audio/bgm.mp3']]; // 之後的新曲目加在這裡
+const music = new Audio();
+music.loop = true;
+music.preload = 'none';
+const track = () => {
+  const saved = localStorage.getItem('hl247_music');
+  return saved === 'off' || TRACKS.some((t) => t[0] === saved) ? saved : TRACKS[0][0];
+};
+function playMusic() {
+  const found = TRACKS.find((t) => t[0] === track());
+  if (!found || document.hidden) return music.pause();
+  if (!music.src.endsWith(found[2])) music.src = found[2];
+  if (music.paused) music.play().catch(() => {}); // 還沒點過畫面會被擋，下次點擊再播
+}
+const setMusic = (id) => { localStorage.setItem('hl247_music', id); playMusic(); };
+addEventListener('click', playMusic);
+document.addEventListener('visibilitychange', playMusic);
 
 function showPicker(next) {
   status('');
   setHead();
-  app.innerHTML = `${ELDER}<section><h2>選一個操練的同伴吧？</h2><div class="picks">${CHARS.map(([id, name]) =>
-    `<button type="button" class="plain" data-char="${id}">${charImg(id, name)}${name}</button>`).join('')}</div></section>`;
+  app.innerHTML = `<section class="entry"><h2>${tr('選一個操練的同伴吧？', 'Pick your practice buddy')}</h2><div class="picks">${CHARS.map(([id, name]) =>
+    `<button type="button" class="plain" data-char="${id}">${charImg(id, tr(name))}${tr(name)}</button>`).join('')}</div></section>`;
   scrollTo(0, 0);
   app.querySelectorAll('[data-char]').forEach((b) => { b.onclick = () => {
-    if (!confirm(`確定選「${b.textContent.trim()}」嗎？選了就不能更換。`)) return;
+    if (!confirm(tr(`確定選「${b.textContent.trim()}」嗎？選了就不能更換。`, `Choose ${b.textContent.trim()}? You cannot change it later.`))) return;
     localStorage.setItem(charKey(), b.dataset.char);
     drawPet();
     next();
   }; });
 }
 const withChar = (next) => { drawPet(); return localStorage.getItem(charKey()) ? next() : showPicker(next); };
-// 第一次選過身分後，之後只要手機號碼
+// 回來的使用者在登入頁看到自己的同伴
 function greeter() {
-  if (!localStorage.getItem('hl247_role')) return ELDER;
   const found = CHARS.find((c) => c[0] === localStorage.getItem(`hl247_char_${localStorage.getItem('hl247_last')}`));
-  return found ? `<div class="greet">${charImg(found[0], '')}<b>${found[1]}</b></div>` : '';
+  return found ? `<div class="greet">${charImg(found[0], '')}<b>${tr(found[1])}</b></div>` : '';
 }
-const showHome = () => (localStorage.getItem('hl247_role') ? showLogin : showWelcome)();
-const backLabel = () => (localStorage.getItem('hl247_role') ? '第一次使用' : '返回');
+const showHome = () => (localStorage.getItem('hl247_role') ? showLogin() : showWelcome());
+const backLabel = () => (localStorage.getItem('hl247_role') ? tr('第一次使用', 'New here') : tr('返回', 'Back'));
 
-/* ---------- 歡迎頁 ---------- */
-// 開場的老阿伯：動畫；減少動態效果的使用者看靜態圖
-const ELDER = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="chars/elder.png"><img class="elder" src="chars/elder.webp" alt="提著燈的老阿伯"></picture>`;
-
-function showWelcome() {
+/* ---------- 開場三頁：影片（字已在畫面裡）。下面的文字給螢幕報讀用 ---------- */
+const INTRO = [
+  '耶和華說，泥在窯匠的手中怎樣，你們在我的手中也怎樣。（耶十八6）且要在那些蒙憐憫、早豫備得榮耀的器皿上，彰顯祂榮耀的豐富；這器皿就是我們。（羅九23～24）',
+  '只有長成的人，纔能喫乾糧，他們的官能因習用而受了操練，就能分辨好壞了。（來五14）要成為器皿，需要接受操練。',
+  '神創造我們作祂的容器，爲要盛裝祂自己。我們不過是虛空的容器，而神要成爲我們惟一的內容。人受造正是爲着盛裝神。我們若不盛裝神，不認識神是我們的內容，就與神造我們作祂器皿的目的相悖而失去了意義。',
+];
+function showWelcome(page = 0) {
   status('');
   setHead();
-  app.innerHTML = `<div class="welcome">${ELDER}<div aria-live="polite" id="talk">
-      <p class="say">等你很久了...</p><p class="say">台中市召會的青年人呦～<br>你會是我們所期待的人嗎？</p>
-      <div class="pair"><button data-yes="1">是</button><button class="plain" data-yes="">否</button></div></div>
-    <div class="links"><button type="button" id="student">我註冊過了</button></div></div>`;
-  document.getElementById('student').onclick = showLogin;
-  app.querySelectorAll('[data-yes]').forEach((b) => { b.onclick = () => {
-    document.getElementById('talk').innerHTML = `<p class="say">${b.dataset.yes ? '讓我看看你的實力吧！' : '來都來了，試看看吧⋯⋯'}</p>
-      <button class="big" id="go">繼續</button>`;
-    document.getElementById('go').onclick = () => onboard();
-  }; });
+  const last = page === INTRO.length - 1;
+  app.innerHTML = `<div class="welcome">
+    <video src="video/${page + 1}.mp4" poster="video/${page + 1}.jpg" muted autoplay playsinline preload="auto" lang="zh-Hant" aria-label="${INTRO[page]}"></video>
+    <button type="button" class="sound" id="sound"></button>
+    <footer>${page === 0 ? `<button type="button" class="link" id="student">${tr('我註冊過了', 'I already signed up')}</button>` : ''}
+      <button type="button" id="go"${last ? '' : ' class="next"'}>${last ? tr('開始操練', 'Start practicing') : tr('跳過', 'Skip')}</button></footer></div>`;
+  // 自動播放的音樂要能在開場就關掉
+  document.getElementById('sound').onclick = () => setMusic(!music.paused && track() !== 'off' ? 'off' : TRACKS[0][0]);
+  updateIntroSound();
+  if (page === 0) document.getElementById('student').onclick = showLogin;
+  document.getElementById('go').onclick = () => (last ? onboard() : showWelcome(page + 1));
+  scrollTo(0, 0);
+  // 播完停在最後一格；手機省電模式擋自動播放時，露出播放控制
+  const video = app.querySelector('video');
+  video.muted = true;
+  video.play().catch(() => { if (video.isConnected) video.controls = true; });
 }
+function updateIntroSound() {
+  const sound = app.querySelector('.welcome #sound');
+  if (sound) sound.textContent = !music.paused && track() !== 'off' ? tr('🔊 關閉音樂', '🔊 Mute music') : tr('🔇 播放音樂', '🔇 Play music');
+}
+music.addEventListener('play', updateIntroSound);
+music.addEventListener('pause', updateIntroSound);
 
 /* ---------- 第一次進入：一次問一題 ---------- */
 function onboard(d = {}, step = 0) {
   status('');
   setHead();
-  const nav = (next) => `<div class="row"><button type="button" class="plain" id="back">返回</button>${next || '<span></span>'}</div>`;
+  const nav = (next) => `<div class="row"><button type="button" class="plain" id="back">${tr('返回', 'Back')}</button>${next || '<span></span>'}</div>`;
   const body = [
-    `<h2>你的名字是？</h2><label><input name="name" required maxlength="30" autocomplete="name" aria-label="名字" value="${esc(d.name)}"></label>${nav('<button>下一步</button>')}`,
-    `<h2>你是</h2><div class="pair">${['弟兄', '姊妹'].map((g) => `<button type="button" data-k="gender" data-v="${g}">${g}</button>`).join('')}</div>${nav()}`,
-    `<h2>你的學校</h2><div class="grid">${SCHOOLS.map((x) => `<button type="button" class="plain" data-k="school" data-v="${x}">${x}</button>`).join('')}</div>${nav()}`,
-    `<h2>手機號碼</h2><label><input name="phone" ${PHONE} aria-label="手機號碼" value="${esc(d.phone)}"><small>之後登入用</small></label>${nav('<button>下一步</button>')}`,
+    `<h2>${tr('你的名字是？', "What's your name?")}</h2><label><input name="name" required maxlength="30" autocomplete="name" aria-label="${tr('名字', 'Name')}" value="${esc(d.name)}"></label>${nav(`<button>${tr('下一步', 'Next')}</button>`)}`,
+    `<h2>${tr('你是', 'You are a')}</h2><div class="pair">${['弟兄', '姊妹'].map((g) => `<button type="button" data-k="gender" data-v="${g}">${tr(g)}</button>`).join('')}</div>${nav()}`,
+    `<h2>${tr('你的學校', 'Your school')}</h2><div class="grid">${SCHOOLS.map((x) => `<button type="button" class="plain" data-k="school" data-v="${x}">${tr(x)}</button>`).join('')}</div>${nav()}`,
+    `<h2>${tr('手機號碼', 'Phone number')}</h2><label><input name="phone" ${PHONE} aria-label="${tr('手機號碼', 'Phone number')}" value="${esc(d.phone)}"><small>${tr('之後登入用', 'Used to log in later')}</small></label>${nav(`<button>${tr('下一步', 'Next')}</button>`)}`,
   ][step];
-  app.innerHTML = `${ELDER}<section class="entry"><form id="f">${body}</form></section>`;
+  app.innerHTML = `<section class="entry"><form id="f">${body}</form></section>`;
   scrollTo(0, 0);
   document.getElementById('back').onclick = () => (step ? onboard(d, step - 1) : showHome());
   app.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => onboard({ ...d, [b.dataset.k]: b.dataset.v }, step + 1); });
@@ -338,10 +438,10 @@ function onboard(d = {}, step = 0) {
 function showLogin() {
   status('');
   setHead();
-  app.innerHTML = `${greeter()}<section class="entry"><h2>登入</h2><form id="f">
-      <label>手機號碼<input name="phone" ${PHONE}></label>
-      <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
-  document.getElementById('back').onclick = showWelcome;
+  app.innerHTML = `${greeter()}<section class="entry"><h2>${tr('登入', 'Log in')}</h2><form id="f">
+      <label>${tr('手機號碼', 'Phone number')}<input name="phone" ${PHONE}></label>
+      <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>${tr('進入', 'Enter')}</button></div></form></section>`;
+  document.getElementById('back').onclick = () => showWelcome();
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault();
     const phone = e.target.phone.value;
@@ -361,41 +461,41 @@ function enter(me) {
 function formHtml(d) {
   const s = (i, list) => (d[list]?.[i]) ?? '';
   return `
-  <section id="s-god"><h2>神人生活 <small>每格2分</small></h2><table>
-    <tr><th></th>${DAYS.map((x) => `<th>${x}</th>`).join('')}<th>小計</th></tr>
-    ${GOD.map((name, i) => `<tr><th>${name}</th>${DAYS.map((x, j) =>
-      `<td><label><input type="checkbox" data-p="god.${i}.${j}" aria-label="${name} 週${x}" ${d.god?.[i]?.[j] ? 'checked' : ''}></label></td>`).join('')}<td data-sum="god${i}"></td></tr>`).join('')}
-    </table><small>個人禱告至少10分鐘；讀經進度不能補讀。</small></section>
+  <section id="s-god"><h2>${tr('神人生活', 'God-man living')} <small>${tr('每格2分', '2 pts per box')}</small></h2><table>
+    <tr><th></th>${DAYS.map((x) => `<th>${isEn ? x[0] : x}</th>`).join('')}<th>${tr('小計', 'Sum')}</th></tr>
+    ${GOD.map((name, i) => `<tr><th>${tr(name)}</th>${DAYS.map((x, j) =>
+      `<td><label><input type="checkbox" data-p="god.${i}.${j}" aria-label="${tr(name)} ${dayName(x)}" ${d.god?.[i]?.[j] ? 'checked' : ''}></label></td>`).join('')}<td data-sum="god${i}"></td></tr>`).join('')}
+    </table><small>${tr('個人禱告至少10分鐘；讀經進度不能補讀。', 'Pray at least 10 minutes; missed reading cannot be made up.')}</small></section>
 
-  <section id="s-people"><h2>福音牧養 <small>記錄名字與身分（G福音朋友、N新人、S聖徒）</small></h2>
-    ${PEOPLE.map(([k, title, note, , , n], i) => `<h3>${title} <span data-sum="people${i}"></span>分</h3><small>${note}</small>
+  <section id="s-people"><h2>${tr('福音牧養', 'Gospel & shepherding')} <small>${tr('記錄名字與身分（G福音朋友、N新人、S聖徒）', 'Name and status (G gospel friend, N new one, S saint)')}</small></h2>
+    ${PEOPLE.map(([k, title, note, , , n], i) => `<h3>${tr(title)} <span data-sum="people${i}"></span>${tr('分', ' pts')}</h3><small>${tr(note)}</small>
       <div class="people">${Array.from({ length: n }, (_, j) => `<div class="person">
-        <input data-p="${k}.${j}.name" maxlength="20" aria-label="${title} 第${j + 1}位名字" value="${esc(d[k]?.[j]?.name)}">
-        <select data-p="${k}.${j}.role" aria-label="身分">${['', 'G', 'N', 'S'].map((r) => `<option ${d[k]?.[j]?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}
+        <input data-p="${k}.${j}.name" maxlength="20" aria-label="${tr(`${title} 第${j + 1}位名字`, `${tr(title)} name ${j + 1}`)}" value="${esc(d[k]?.[j]?.name)}">
+        <select data-p="${k}.${j}.role" aria-label="${tr('身分', 'Status')}">${['', 'G', 'N', 'S'].map((r) => `<option ${d[k]?.[j]?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}
   </section>
 
-  <section id="s-meet"><h2>聚會生活 <small>每項5分</small> <span data-sum="meet"></span>分</h2>
-    ${MEET.map(([k, name]) => `<label><input type="checkbox" data-p="meet.${k}" ${d.meet?.[k] ? 'checked' : ''}> ${name}</label>`).join('')}
+  <section id="s-meet"><h2>${tr('聚會生活', 'Meeting life')} <small>${tr('每項5分', '5 pts each')}</small> <span data-sum="meet"></span>${tr('分', ' pts')}</h2>
+    ${MEET.map(([k, name]) => `<label><input type="checkbox" data-p="meet.${k}" ${d.meet?.[k] ? 'checked' : ''}> ${tr(name)}</label>`).join('')}
   </section>
 
-  <section id="s-daily"><h2>每日起床、就寢、讀書時間</h2>
-    <small>起床 06:00～06:20、23:00 以前就寢、每日讀書至少2小時</small>
-    <div class="day"><span></span><small>起床</small><small>就寢</small><small>讀書(時)</small></div>
-    ${DAYS.map((x, j) => `<div class="day"><b>週${x}</b>
-      <input type="time" data-p="wake.${j}" aria-label="週${x}起床時間" value="${esc(s(j, 'wake'))}">
-      <input type="time" data-p="sleep.${j}" aria-label="週${x}就寢時間" value="${esc(s(j, 'sleep'))}">
-      <input type="number" data-p="study.${j}" aria-label="週${x}讀書時數" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
-    <b>本週讀書總時數：<span data-sum="study"></span> 小時</b></section>
+  <section id="s-daily"><h2>${tr('每日起床、就寢、讀書時間', 'Wake, sleep and study')}</h2>
+    <small>${tr('起床 06:00～06:20、23:00 以前就寢、每日讀書至少2小時', 'Wake 06:00–06:20, sleep before 23:00, study at least 2 hours a day')}</small>
+    <div class="day"><span></span><small>${tr('起床', 'Wake')}</small><small>${tr('就寢', 'Sleep')}</small><small>${tr('讀書(時)', 'Study (h)')}</small></div>
+    ${DAYS.map((x, j) => `<div class="day"><b>${dayName(x)}</b>
+      <input type="time" data-p="wake.${j}" aria-label="${dayName(x)} ${tr('起床時間', 'wake time')}" value="${esc(s(j, 'wake'))}">
+      <input type="time" data-p="sleep.${j}" aria-label="${dayName(x)} ${tr('就寢時間', 'bed time')}" value="${esc(s(j, 'sleep'))}">
+      <input type="number" data-p="study.${j}" aria-label="${dayName(x)} ${tr('讀書時數', 'study hours')}" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
+    <b>${tr('本週讀書總時數：', 'Study this week: ')}<span data-sum="study"></span> ${tr('小時', 'hours')}</b></section>
 
   <section>
-    ${[['offer', '操練財物奉獻'], ['call', '打電話關心家人'], ['clean', '打掃整潔']].map(([k, name]) =>
+    ${[['offer', tr('操練財物奉獻', 'Material offering')], ['call', tr('打電話關心家人', 'Called family')], ['clean', tr('打掃整潔', 'Cleaning')]].map(([k, name]) =>
       `<label><input type="checkbox" data-p="${k}" ${d[k] ? 'checked' : ''}> ${name}</label>`).join('')}
-    <label>本週帶誰得救<input data-p="saved" maxlength="50" value="${esc(d.saved)}"></label></section>
+    <label>${tr('本週帶誰得救', 'Who did you lead to salvation this week?')}<input data-p="saved" maxlength="50" value="${esc(d.saved)}"></label></section>
 
-  <section><h2>操練人的交通</h2>
-    <label><input type="checkbox" data-p="needTalk" ${d.needTalk ? 'checked' : ''}> 我需要約時間與服事者交通</label>
-    <label>我方便的時間<input type="datetime-local" data-p="talkAt" value="${esc(d.talkAt)}"></label>
-    <textarea data-p="note" rows="4" maxlength="1000" aria-label="操練人的交通">${esc(d.note)}</textarea></section>`;
+  <section><h2>${tr('操練人的交通', 'Your fellowship')}</h2>
+    <label><input type="checkbox" data-p="needTalk" ${d.needTalk ? 'checked' : ''}> ${tr('我需要約時間與服事者交通', 'I would like to meet a serving one')}</label>
+    <label>${tr('我方便的時間', 'When I am free')}<input type="datetime-local" data-p="talkAt" value="${esc(d.talkAt)}"></label>
+    <textarea data-p="note" rows="4" maxlength="1000" aria-label="${tr('操練人的交通', 'Your fellowship')}">${esc(d.note)}</textarea></section>`;
 }
 
 function updateSums(d) {
@@ -421,30 +521,30 @@ function flush() {
   const job = pending;
   if (!job) return saving;
   pending = null;
-  status('儲存中…');
+  status(tr('儲存中…', 'Saving…'));
   // 依序送出，避免舊資料蓋掉新資料
   saving = saving.then(() => rpc('save_week', job)).then(
-    () => { if (!pending) status('已儲存 ✓'); },
-    (e) => { pending ??= job; status('儲存失敗，請檢查網路：' + e.message); });
+    () => { if (!pending) status(tr('已儲存 ✓', 'Saved ✓')); },
+    (e) => { pending ??= job; status(tr('儲存失敗，請檢查網路：', 'Save failed, check your network: ') + e.message); });
   return saving;
 }
 addEventListener('beforeunload', (e) => { if (pending) { flush(); e.preventDefault(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 async function showWeek(me, offset) {
-  status('載入中…');
+  status(tr('載入中…', 'Loading…'));
   const week = ymd(monday(offset));
   let row;
   try { row = await rpc('get_week', { p_phone: me.phone, p_week: week }); }
   catch (e) { return fail(e); }
   status('');
   const data = row?.data || {};
-  app.innerHTML = `<section><h3 style="margin-top:0">本週進度</h3><div class="bar"><i></i></div></section>
+  app.innerHTML = `<section><h3 style="margin-top:0">${tr('本週進度', "This week's progress")}</h3><div class="bar"><i></i></div></section>
     <div id="form">${formHtml(data)}</div>
-    <section><h2>服事者的交通</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : '<small>本週還沒有回覆</small>'}</div></section>`;
-  weekHead(`<span class="who">${esc(me.name)}${esc(me.gender)}<small>${esc(me.school)}</small></span>
+    <section><h2>${tr('服事者的交通', 'From your serving one')}</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : `<small>${tr('本週還沒有回覆', 'No reply yet this week')}</small>`}</div></section>`;
+  weekHead(`<span class="who">${esc(me.name)}${tr(esc(me.gender), ' ' + tr(me.gender))}<small>${tr(esc(me.school))}</small></span>
       ${menuButton}`, offset, {
-    week: `<label style="margin:0">第 <input data-p="weekNo" inputmode="numeric" maxlength="3" aria-label="第幾週" value="${esc(data.weekNo)}"> 週</label>`,
+    week: `<label style="margin:0">${tr('第', 'Week')} <input data-p="weekNo" inputmode="numeric" maxlength="3" aria-label="${tr('第幾週', 'Week number')}" value="${esc(data.weekNo)}"> ${tr('週', '')}</label>`,
     side: scoreBox, jump: jumpBar });
   updateSums(data);
   const onInput = (e) => {
@@ -452,7 +552,7 @@ async function showWeek(me, offset) {
     const before = score(data).total;
     setPath(data, el.dataset.p, el.type === 'checkbox' ? el.checked : el.value);
     const gain = score(data).total - before;
-    if (el.type === 'checkbox' && el.checked) say(gain > 0 ? `讚，+${gain} 分` : '很好！');
+    if (el.type === 'checkbox' && el.checked) say(gain > 0 ? tr(`讚，+${gain} 分`, `Nice, +${gain} pts`) : tr('很好！', 'Good!'));
     updateSums(data);
     pending = { p_phone: me.phone, p_week: week, p_data: data };
     clearTimeout(timer);
@@ -462,8 +562,7 @@ async function showWeek(me, offset) {
   document.getElementById('when').oninput = onInput;
   const leave = async (next) => { await flush(); if (!pending) next(); };
   document.querySelectorAll('#stage [data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
-  document.getElementById('set').onclick = () => leave(() => showSettings(() => showWeek(me, offset),
-    logout));
+  document.getElementById('set').onclick = () => toggleMenu(() => showWeek(me, offset), leave);
 }
 
 /* ---------- 服事者 ---------- */
@@ -487,7 +586,7 @@ async function staffEnter(phone) {
 }
 
 async function showStaffList(auth, offset) {
-  status('載入中…');
+  status(tr('載入中…', 'Loading…'));
   const week = ymd(monday(offset));
   let res;
   try { res = await rpc('staff_week', { ...auth, p_week: week }); }
@@ -495,12 +594,12 @@ async function showStaffList(auth, offset) {
   status('');
   // 服事者先回覆時會產生空白紀錄，不能算已填
   const filled = (s) => Object.keys(s.data || {}).length > 0;
-  app.innerHTML = `<section>${res.students.length ? `<h2>本週已填 ${res.students.filter(filled).length}／${res.students.length} 人</h2>` : ''}${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
-      <b>${esc(s.name)}</b> ${esc(s.gender)}・${esc(s.school)}<br>
-      ${filled(s) ? `✅ 已填・總分 ${score(s.data).total}` : '⬜ 本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
-  weekHead(`<span class="who">${esc(res.name)}<small>服事者・${esc(res.schools.join('／'))}</small></span>
+  app.innerHTML = `<section>${res.students.length ? `<h2>${tr('本週已填', 'Filled this week:')} ${res.students.filter(filled).length}／${res.students.length}${tr(' 人', '')}</h2>` : ''}${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
+      <b>${esc(s.name)}</b> ${tr(esc(s.gender))}・${tr(esc(s.school))}<br>
+      ${filled(s) ? `✅ ${tr('已填・總分', 'Done・Total')} ${score(s.data).total}` : `⬜ ${tr('本週未填', 'Not filled')}`}${s.data?.needTalk ? tr('・需要約交通', '・Wants to meet') : ''}${s.comment ? tr('・已回覆', '・Replied') : ''}</button>`).join('') || `<small>${tr('還沒有學生註冊', 'No students yet')}</small>`}</section>`;
+  weekHead(`<span class="who">${esc(res.name)}<small>${tr('服事者', 'Serving one')}・${esc(res.schools.map((x) => tr(x)).join('／'))}</small></span>
       ${menuButton}`, offset);
-  document.getElementById('set').onclick = () => showSettings(() => showStaffList(auth, offset), logout);
+  document.getElementById('set').onclick = () => toggleMenu(() => showStaffList(auth, offset));
   document.querySelectorAll('#stage [data-go]').forEach((b) => { b.onclick = () => showStaffList(auth, offset + Number(b.dataset.go)); });
   app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => showStudent(auth, offset, res.students[b.dataset.i]); });
   return true;
@@ -509,12 +608,12 @@ async function showStaffList(auth, offset) {
 function showStudent(auth, offset, s) {
   const data = s.data || {};
   setHead();
-  app.innerHTML = `<section><button class="plain" id="back">‹ 回名單</button>
-      <h2>${esc(s.name)} ${esc(s.gender)}・${esc(s.school)}</h2>${data.weekNo ? `第 ${esc(data.weekNo)} 週　` : ''}<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></section>
+  app.innerHTML = `<section><button class="plain" id="back">${tr('‹ 回名單', '‹ Back to list')}</button>
+      <h2>${esc(s.name)} ${tr(esc(s.gender))}・${tr(esc(s.school))}</h2>${data.weekNo ? `${tr('第', 'Week')} ${esc(data.weekNo)} ${tr('週', '')}　` : ''}<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></section>
     <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data)}</fieldset>
-    <section><h2>服事者的交通</h2><form id="f">
-      <textarea name="comment" rows="4" maxlength="2000" aria-label="給建議">${esc(s.comment)}</textarea>
-      <button>送出建議</button></form></section>`;
+    <section><h2>${tr('服事者的交通', 'Your reply')}</h2><form id="f">
+      <textarea name="comment" rows="4" maxlength="2000" aria-label="${tr('給建議', 'Write advice')}">${esc(s.comment)}</textarea>
+      <button>${tr('送出建議', 'Send')}</button></form></section>`;
   setHead('', '', scoreBox, '', jumpBar);
   updateSums(data);
   scrollTo(0, 0);
@@ -523,8 +622,8 @@ function showStudent(auth, offset, s) {
     e.preventDefault();
     try {
       await rpc('staff_comment', { ...auth, p_student: s.phone, p_week: ymd(monday(offset)), p_comment: e.target.comment.value });
-      status('已送出 ✓');
-      say('辛苦了，謝謝你的牧養！');
+      status(tr('已送出 ✓', 'Sent ✓'));
+      say(tr('辛苦了，謝謝你的牧養！', 'Thank you for shepherding!'));
     } catch (err) { fail(err); }
   };
 }
