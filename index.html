@@ -102,6 +102,8 @@
   .entry h2 { text-align: center; }
   .welcome { text-align: center; }
   .elder { width: min(40vw, 150px); display: block; margin: 0 auto; }
+  .greet { text-align: center; }
+  .greet img { width: min(40vw, 150px); display: block; margin: 0 auto; }
   .welcome .elder { width: min(70vw, 260px); margin-bottom: 8px; }
   .welcome .say { font-size: 22px; font-weight: bold; line-height: 1.6; margin: 0 0 8px; animation: rise .7s ease-out backwards; }
   .welcome .say:nth-of-type(2) { animation-delay: 1.1s; }
@@ -219,7 +221,7 @@ function setTheme(name) {
 }
 setTheme(localStorage.getItem('hl247_theme'));
 
-const logout = () => { localStorage.removeItem('hl247_phone'); drawPet(); showHome(); };
+const logout = () => { localStorage.setItem('hl247_last', localStorage.getItem('hl247_phone')); localStorage.removeItem('hl247_phone'); drawPet(); showHome(); };
 function showSettings(back, onLogout) {
   status('');
   const now = localStorage.getItem('hl247_theme') || THEMES[0][0];
@@ -253,6 +255,11 @@ function showPicker(next) {
 }
 const withChar = (next) => { drawPet(); return localStorage.getItem(charKey()) ? next() : showPicker(next); };
 // 第一次選過身分後，之後只要手機號碼
+function greeter() {
+  if (!localStorage.getItem('hl247_role')) return ELDER;
+  const found = CHARS.find((c) => c[0] === localStorage.getItem(`hl247_char_${localStorage.getItem('hl247_last')}`));
+  return found ? `<div class="greet">${charImg(found[0], '')}<b>${found[1]}</b></div>` : '';
+}
 const showHome = () => ({ student: showLogin, staff: showStaffLogin }[localStorage.getItem('hl247_role')] || showWelcome)();
 const backLabel = () => (localStorage.getItem('hl247_role') ? '切換身分' : '返回');
 
@@ -311,7 +318,7 @@ function onboard(d = {}, step = 0) {
 function showLogin() {
   status('');
   setHead();
-  app.innerHTML = `${ELDER}<section class="entry"><h2>學生登入</h2><form id="f">
+  app.innerHTML = `${greeter()}<section class="entry"><h2>學生登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
@@ -444,7 +451,7 @@ async function showWeek(me, offset) {
 function showStaffLogin() {
   status('');
   setHead();
-  app.innerHTML = `${ELDER}<section class="entry"><h2>服事者登入</h2><form id="f">
+  app.innerHTML = `${greeter()}<section class="entry"><h2>服事者登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
