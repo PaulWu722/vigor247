@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>活力247操練本</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f4f1ea; color: #222; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 12px 48px; }
+  h1 { font-size: 24px; text-align: center; letter-spacing: 4px; margin: 12px 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  h3 { font-size: 15px; margin: 12px 0 4px; }
+  small { color: #666; font-weight: normal; }
+  section { background: #fff; border: 1px solid #ddd6c8; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  label { display: block; margin-bottom: 8px; }
+  input, select, textarea, button { font: inherit; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-width: 0; padding: 8px; border: 1px solid #bbb; border-radius: 6px; background: #fff; color: inherit; }
+  input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: #2f6b4f; }
+  button { padding: 8px 14px; border: 1px solid #2f6b4f; border-radius: 6px; background: #2f6b4f; color: #fff; cursor: pointer; }
+  button.plain { background: #fff; color: #2f6b4f; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+  th, td { border: 1px solid #ddd6c8; padding: 4px 1px; font-size: 14px; }
+  td label { margin: 0; padding: 6px 0; }
+  th:first-child { width: 30%; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .week { text-align: center; }
+  .week input { width: 4em !important; text-align: center; }
+  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .person { display: flex; gap: 4px; }
+  .person select { width: 4.2em; flex: none; }
+  .day { display: grid; grid-template-columns: 2.5em 1fr 1fr 4.5em; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .total { font-size: 22px; font-weight: bold; text-align: center; }
+  #status { position: fixed; bottom: 8px; right: 8px; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
+  #status:empty { display: none; }
+  .item { width: 100%; text-align: left; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>活力二四七操練本</h1>
+  <div id="app"></div>
+  <div id="status" role="status"></div>
+</main>
+<script src="score.js"></script>
+<script>
+const URL_ = 'https://gserdnkovlwfdgcaguqe.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_OkPLiqg_-Jnu1ywt8j-o0A_R_BFyIZN';
+const SCHOOLS = ['中興', '中教大', '中山醫', '朝陽、亞洲', '勤益', '中國醫', '中科、台體', '中台', '逢甲、僑光', '東海', '靜宜、弘光'];
+const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
+const app = document.getElementById('app');
+const status = (t) => { document.getElementById('status').textContent = t; };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const PHONE = 'type="tel" inputmode="numeric" pattern="09[0-9]{8}" maxlength="10" required placeholder="09xxxxxxxx" autocomplete="tel"';
+
+async function rpc(fn, args) {
+  const res = await fetch(URL_ + 'hl247_' + fn, {
+    method: 'POST',
+    headers: { apikey: KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(body?.message || res.status);
+  return body;
+}
+const fail = (e) => status('發生錯誤：' + e.message);
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function monday(offset = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offset * 7);
+  return d;
+}
+function weekBar(offset) {
+  const a = monday(offset), b = monday(offset);
+  b.setDate(b.getDate() + 6);
+  const f = (d) => `${d.getMonth() + 1}月${d.getDate()}日`;
+  return `<div class="row"><button class="plain" data-go="-1">‹ 上週</button>
+    <b>${f(a)} ~ ${f(b)}</b>
+    <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>下週 ›</button></div>`;
+}
+
+/* ---------- 登入與註冊 ---------- */
+function showLogin() {
+  status('');
+  app.innerHTML = `<section><h2>登入</h2><form id="f">
+      <label>手機號碼<input name="phone" ${PHONE}></label>
+      <button>進入</button></form></section>
+    <button class="plain" id="staff">我是服事者</button>`;
+  document.getElementById('staff').onclick = showStaffLogin;
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const phone = e.target.phone.value;
+    try {
+      const me = await rpc('login', { p_phone: phone });
+      if (me) enter(me); else showRegister(phone);
+    } catch (err) { fail(err); }
+  };
+}
+
+function showRegister(phone) {
+  app.innerHTML = `<section><h2>第一次登入，請填寫資料</h2><form id="f">
+      <label>手機號碼<input value="${esc(phone)}" disabled></label>
+      <label>姓名<input name="name" required maxlength="30" autocomplete="name"></label>
+      <label>性別<select name="gender" required><option value="">請選擇</option><option>弟兄</option><option>姊妹</option></select></label>
+      <label>學校<select name="school" required><option value="">請選擇</option>${SCHOOLS.map((s) => `<option>${s}</option>`).join('')}</select></label>
+      <div class="row"><button type="button" class="plain" id="back">返回</button><button>開始操練</button></div></form></section>`;
+  document.getElementById('back').onclick = showLogin;
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    try {
+      enter(await rpc('register', { p_phone: phone, p_name: f.namedItem('name').value, p_gender: f.gender.value, p_school: f.school.value }));
+    } catch (err) { fail(err); }
+  };
+}
+
+function enter(me) {
+  localStorage.setItem('hl247_phone', me.phone);
+  showWeek(me, 0);
+}
+
+/* ---------- 操練表 ---------- */
+function formHtml(d) {
+  const s = (i, list) => (d[list]?.[i]) ?? '';
+  return `
+  <section class="week">第 <input data-p="weekNo" inputmode="numeric" maxlength="3" aria-label="第幾週" value="${esc(d.weekNo)}"> 週</section>
+  <section><h2>神人生活 <small>每格2分</small></h2><table>
+    <tr><th></th>${DAYS.map((x) => `<th>${x}</th>`).join('')}<th>小計</th></tr>
+    ${GOD.map((name, i) => `<tr><th>${name}</th>${DAYS.map((x, j) =>
+      `<td><label><input type="checkbox" data-p="god.${i}.${j}" aria-label="${name} 週${x}" ${d.god?.[i]?.[j] ? 'checked' : ''}></label></td>`).join('')}<td data-sum="god${i}"></td></tr>`).join('')}
+    </table><small>個人禱告至少10分鐘；讀經進度不能補讀。</small></section>
+
+  <section><h2>福音牧養 <small>記錄名字與身分（G福音朋友、N新人、S聖徒）</small></h2>
+    ${PEOPLE.map(([k, title, note, , , n], i) => `<h3>${title} <span data-sum="people${i}"></span>分</h3><small>${note}</small>
+      <div class="people">${Array.from({ length: n }, (_, j) => `<div class="person">
+        <input data-p="${k}.${j}.name" maxlength="20" aria-label="${title} 第${j + 1}位名字" value="${esc(d[k]?.[j]?.name)}">
+        <select data-p="${k}.${j}.role" aria-label="身分">${['', 'G', 'N', 'S'].map((r) => `<option ${d[k]?.[j]?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}
+  </section>
+
+  <section><h2>聚會生活 <small>每項5分</small> <span data-sum="meet"></span>分</h2>
+    ${MEET.map(([k, name]) => `<label><input type="checkbox" data-p="meet.${k}" ${d.meet?.[k] ? 'checked' : ''}> ${name}</label>`).join('')}
+  </section>
+
+  <section class="total">總分 <span data-sum="total"></span></section>
+
+  <section><h2>每日起床、就寢、讀書時間</h2>
+    <small>起床 06:00～06:20、23:00 以前就寢、每日讀書至少2小時</small>
+    <div class="day"><span></span><small>起床</small><small>就寢</small><small>讀書(時)</small></div>
+    ${DAYS.map((x, j) => `<div class="day"><b>週${x}</b>
+      <input type="time" data-p="wake.${j}" aria-label="週${x}起床時間" value="${esc(s(j, 'wake'))}">
+      <input type="time" data-p="sleep.${j}" aria-label="週${x}就寢時間" value="${esc(s(j, 'sleep'))}">
+      <input type="number" data-p="study.${j}" aria-label="週${x}讀書時數" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
+    <b>本週讀書總時數：<span data-sum="study"></span> 小時</b></section>
+
+  <section>
+    ${[['offer', '操練財物奉獻'], ['call', '打電話關心家人'], ['clean', '打掃整潔']].map(([k, name]) =>
+      `<label><input type="checkbox" data-p="${k}" ${d[k] ? 'checked' : ''}> ${name}</label>`).join('')}
+    <label>本週帶誰得救<input data-p="saved" maxlength="50" value="${esc(d.saved)}"></label></section>
+
+  <section><h2>操練人的交通</h2>
+    <label><input type="checkbox" data-p="needTalk" ${d.needTalk ? 'checked' : ''}> 我需要約時間與服事者交通</label>
+    <label>我方便的時間<input type="datetime-local" data-p="talkAt" value="${esc(d.talkAt)}"></label>
+    <textarea data-p="note" rows="4" maxlength="1000" aria-label="操練人的交通">${esc(d.note)}</textarea></section>`;
+}
+
+function updateSums(d) {
+  const s = score(d);
+  const values = { meet: s.meet, total: s.total, study: s.study };
+  s.god.forEach((v, i) => { values['god' + i] = v; });
+  s.people.forEach((v, i) => { values['people' + i] = v; });
+  app.querySelectorAll('[data-sum]').forEach((el) => { el.textContent = values[el.dataset.sum]; });
+}
+
+function setPath(obj, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  for (const [i, k] of keys.entries()) obj = obj[k] ??= /^\d+$/.test(keys[i + 1] ?? last) ? [] : {};
+  obj[last] = value;
+}
+
+let timer, pending = null, saving = Promise.resolve();
+function flush() {
+  clearTimeout(timer);
+  const job = pending;
+  if (!job) return saving;
+  pending = null;
+  status('儲存中…');
+  // 依序送出，避免舊資料蓋掉新資料
+  saving = saving.then(() => rpc('save_week', job)).then(
+    () => { if (!pending) status('已儲存 ✓'); },
+    (e) => { pending ??= job; status('儲存失敗，請檢查網路：' + e.message); });
+  return saving;
+}
+addEventListener('beforeunload', (e) => { if (pending) { flush(); e.preventDefault(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+async function showWeek(me, offset) {
+  status('載入中…');
+  const week = ymd(monday(offset));
+  let row;
+  try { row = await rpc('get_week', { p_phone: me.phone, p_week: week }); }
+  catch (e) { return fail(e); }
+  status('');
+  const data = row?.data || {};
+  app.innerHTML = `<section><div class="row"><span>${esc(me.name)}${esc(me.gender)}・${esc(me.school)}</span>
+      <button class="plain" id="out">登出</button></div>${weekBar(offset)}</section>
+    <div id="form">${formHtml(data)}</div>
+    <section><h2>服事者的交通</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : '<small>本週還沒有回覆</small>'}</div></section>`;
+  updateSums(data);
+  document.getElementById('form').oninput = (e) => {
+    const el = e.target;
+    setPath(data, el.dataset.p, el.type === 'checkbox' ? el.checked : el.value);
+    updateSums(data);
+    pending = { p_phone: me.phone, p_week: week, p_data: data };
+    clearTimeout(timer);
+    timer = setTimeout(flush, 800);
+  };
+  const leave = async (next) => { await flush(); if (!pending) next(); };
+  app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
+  document.getElementById('out').onclick = () => leave(() => { localStorage.removeItem('hl247_phone'); showLogin(); });
+}
+
+/* ---------- 服事者 ---------- */
+function showStaffLogin() {
+  status('');
+  app.innerHTML = `<section><h2>服事者登入</h2><form id="f">
+      <label>手機號碼<input name="phone" ${PHONE}></label>
+      <label>服事碼<input name="code" type="password" required autocomplete="current-password"></label>
+      <div class="row"><button type="button" class="plain" id="back">返回</button><button>進入</button></div></form></section>`;
+  document.getElementById('back').onclick = showLogin;
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault();
+    showStaffList({ p_phone: e.target.phone.value, p_code: e.target.code.value }, 0);
+  };
+}
+
+// 服事碼只留在記憶體，重新整理就要再登入
+async function showStaffList(auth, offset) {
+  status('載入中…');
+  const week = ymd(monday(offset));
+  let res;
+  try { res = await rpc('staff_week', { ...auth, p_week: week }); }
+  catch (e) { return fail(e); }
+  status('');
+  app.innerHTML = `<section><div class="row"><span>服事者 ${esc(res.name)}・${esc(res.schools.join('／'))}</span>
+      <button class="plain" id="out">登出</button></div>${weekBar(offset)}</section>
+    <section>${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
+      <b>${esc(s.name)}</b> ${esc(s.gender)}・${esc(s.school)}<br>
+      ${s.data ? `總分 ${score(s.data).total}` : '本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
+  document.getElementById('out').onclick = showLogin;
+  app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => showStaffList(auth, offset + Number(b.dataset.go)); });
+  app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => showStudent(auth, offset, res.students[b.dataset.i]); });
+}
+
+function showStudent(auth, offset, s) {
+  const data = s.data || {};
+  app.innerHTML = `<section><button class="plain" id="back">‹ 回名單</button>
+      <h2>${esc(s.name)} ${esc(s.gender)}・${esc(s.school)}</h2><a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></section>
+    <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data)}</fieldset>
+    <section><h2>服事者的交通</h2><form id="f">
+      <textarea name="comment" rows="4" maxlength="2000" aria-label="給建議">${esc(s.comment)}</textarea>
+      <button>送出建議</button></form></section>`;
+  updateSums(data);
+  scrollTo(0, 0);
+  document.getElementById('back').onclick = () => showStaffList(auth, offset);
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await rpc('staff_comment', { ...auth, p_student: s.phone, p_week: ymd(monday(offset)), p_comment: e.target.comment.value });
+      status('已送出 ✓');
+    } catch (err) { fail(err); }
+  };
+}
+
+/* ---------- 啟動 ---------- */
+(async () => {
+  const phone = localStorage.getItem('hl247_phone');
+  if (!phone) return showLogin();
+  try {
+    const me = await rpc('login', { p_phone: phone });
+    if (me) showWeek(me, 0); else showLogin();
+  } catch (e) { showLogin(); fail(e); }
+})();
+</script>
+</body>
+</html>
