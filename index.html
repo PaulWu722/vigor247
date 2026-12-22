@@ -34,6 +34,13 @@
   #status { position: fixed; bottom: 8px; right: 8px; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
   #status:empty { display: none; }
   .item { width: 100%; text-align: left; margin-bottom: 6px; }
+  .welcome { text-align: center; padding: 14vh 0 0; }
+  .welcome p { font-size: 24px; font-weight: bold; line-height: 1.8; margin: 0 0 40px; }
+  .welcome span, .welcome button { display: block; animation: rise .9s ease-out backwards; }
+  .welcome span:nth-child(2) { animation-delay: .7s; }
+  .welcome button { width: 100%; max-width: 280px; margin: 0 auto 14px; padding: 14px; font-size: 19px; animation-delay: 1.6s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+  @media (prefers-reduced-motion: reduce) { .welcome span, .welcome button { animation: none; } }
 </style>
 </head>
 <body>
@@ -81,14 +88,22 @@ function weekBar(offset) {
     <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>下週 ›</button></div>`;
 }
 
+/* ---------- 歡迎頁 ---------- */
+function showWelcome() {
+  status('');
+  app.innerHTML = `<div class="welcome"><p><span>歡迎你進入活力247操練</span><span>讓我們竭力往前</span></p>
+    <button id="student">學生</button><button class="plain" id="staff">服事者</button></div>`;
+  document.getElementById('student').onclick = showLogin;
+  document.getElementById('staff').onclick = showStaffLogin;
+}
+
 /* ---------- 登入與註冊 ---------- */
 function showLogin() {
   status('');
-  app.innerHTML = `<section><h2>登入</h2><form id="f">
+  app.innerHTML = `<section><h2>學生登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
-      <button>進入</button></form></section>
-    <button class="plain" id="staff">我是服事者</button>`;
-  document.getElementById('staff').onclick = showStaffLogin;
+      <div class="row"><button type="button" class="plain" id="back">返回</button><button>進入</button></div></form></section>`;
+  document.getElementById('back').onclick = showWelcome;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault();
     const phone = e.target.phone.value;
@@ -219,7 +234,7 @@ async function showWeek(me, offset) {
   };
   const leave = async (next) => { await flush(); if (!pending) next(); };
   app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
-  document.getElementById('out').onclick = () => leave(() => { localStorage.removeItem('hl247_phone'); showLogin(); });
+  document.getElementById('out').onclick = () => leave(() => { localStorage.removeItem('hl247_phone'); showWelcome(); });
 }
 
 /* ---------- 服事者 ---------- */
@@ -227,16 +242,14 @@ function showStaffLogin() {
   status('');
   app.innerHTML = `<section><h2>服事者登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
-      <label>服事碼<input name="code" type="password" required autocomplete="current-password"></label>
       <div class="row"><button type="button" class="plain" id="back">返回</button><button>進入</button></div></form></section>`;
-  document.getElementById('back').onclick = showLogin;
+  document.getElementById('back').onclick = showWelcome;
   document.getElementById('f').onsubmit = (e) => {
     e.preventDefault();
-    showStaffList({ p_phone: e.target.phone.value, p_code: e.target.code.value }, 0);
+    showStaffList({ p_phone: e.target.phone.value }, 0);
   };
 }
 
-// 服事碼只留在記憶體，重新整理就要再登入
 async function showStaffList(auth, offset) {
   status('載入中…');
   const week = ymd(monday(offset));
@@ -249,7 +262,7 @@ async function showStaffList(auth, offset) {
     <section>${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
       <b>${esc(s.name)}</b> ${esc(s.gender)}・${esc(s.school)}<br>
       ${s.data ? `總分 ${score(s.data).total}` : '本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
-  document.getElementById('out').onclick = showLogin;
+  document.getElementById('out').onclick = showWelcome;
   app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => showStaffList(auth, offset + Number(b.dataset.go)); });
   app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => showStudent(auth, offset, res.students[b.dataset.i]); });
 }
@@ -277,11 +290,11 @@ function showStudent(auth, offset, s) {
 /* ---------- 啟動 ---------- */
 (async () => {
   const phone = localStorage.getItem('hl247_phone');
-  if (!phone) return showLogin();
+  if (!phone) return showWelcome();
   try {
     const me = await rpc('login', { p_phone: phone });
-    if (me) showWeek(me, 0); else showLogin();
-  } catch (e) { showLogin(); fail(e); }
+    if (me) showWeek(me, 0); else showWelcome();
+  } catch (e) { showWelcome(); fail(e); }
 })();
 </script>
 </body>
