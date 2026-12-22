@@ -101,7 +101,8 @@
   main:has(.welcome, .entry) { box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding-bottom: 12px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
   .entry h2 { text-align: center; }
   .welcome { text-align: center; }
-  .welcome .elder { width: min(70vw, 260px); display: block; margin: 0 auto 8px; }
+  .elder { width: min(40vw, 150px); display: block; margin: 0 auto; }
+  .welcome .elder { width: min(70vw, 260px); margin-bottom: 8px; }
   .welcome .say { font-size: 22px; font-weight: bold; line-height: 1.6; margin: 0 0 8px; animation: rise .7s ease-out backwards; }
   .welcome .say:nth-of-type(2) { animation-delay: 1.1s; }
   .welcome .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; animation: rise .7s ease-out 2.2s backwards; }
@@ -240,7 +241,7 @@ function showSettings(back, onLogout) {
 function showPicker(next) {
   status('');
   setHead();
-  app.innerHTML = `<section><h2>選一個操練的同伴吧？</h2><div class="picks">${CHARS.map(([id, name]) =>
+  app.innerHTML = `${ELDER}<section><h2>選一個操練的同伴吧？</h2><div class="picks">${CHARS.map(([id, name]) =>
     `<button type="button" class="plain" data-char="${id}">${charImg(id, name)}${name}</button>`).join('')}</div></section>`;
   scrollTo(0, 0);
   app.querySelectorAll('[data-char]').forEach((b) => { b.onclick = () => {
@@ -286,7 +287,7 @@ function onboard(d = {}, step = 0) {
     `<h2>你的學校</h2><div class="grid">${SCHOOLS.map((x) => `<button type="button" class="plain" data-k="school" data-v="${x}">${x}</button>`).join('')}</div>${nav()}`,
     `<h2>手機號碼</h2><label><input name="phone" ${PHONE} aria-label="手機號碼" value="${esc(d.phone)}"><small>之後登入用</small></label>${nav('<button>下一步</button>')}`,
   ][step];
-  app.innerHTML = `<section class="entry"><form id="f">${body}</form></section>`;
+  app.innerHTML = `${ELDER}<section class="entry"><form id="f">${body}</form></section>`;
   scrollTo(0, 0);
   document.getElementById('back').onclick = () => (step ? onboard(d, step - 1) : showHome());
   app.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => onboard({ ...d, [b.dataset.k]: b.dataset.v }, step + 1); });
@@ -310,7 +311,7 @@ function onboard(d = {}, step = 0) {
 function showLogin() {
   status('');
   setHead();
-  app.innerHTML = `<section class="entry"><h2>學生登入</h2><form id="f">
+  app.innerHTML = `${ELDER}<section class="entry"><h2>學生登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
@@ -443,7 +444,7 @@ async function showWeek(me, offset) {
 function showStaffLogin() {
   status('');
   setHead();
-  app.innerHTML = `<section class="entry"><h2>服事者登入</h2><form id="f">
+  app.innerHTML = `${ELDER}<section class="entry"><h2>服事者登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
