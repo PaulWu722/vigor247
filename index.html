@@ -125,9 +125,7 @@
   .welcome video { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; object-fit: contain; background: #000; }
   .welcome .sound, .welcome footer { position: fixed; z-index: 11; }
   .welcome .sound { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
-  .welcome footer { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .welcome footer > :only-child { margin: 0 auto; }
-  .welcome footer .next { margin-left: auto; }
+  .welcome footer { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .welcome button { min-height: 44px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.7); color: #fff; }
   .welcome .link { border: 0; font-size: 14px; font-weight: normal; text-decoration: underline; }
   /* 三條線與下拉選單 */
@@ -385,7 +383,7 @@ function showWelcome(page = 0) {
     <video src="video/${page + 1}.mp4" poster="video/${page + 1}.jpg" muted autoplay playsinline preload="auto" lang="zh-Hant" aria-label="${INTRO[page]}"></video>
     <button type="button" class="sound" id="sound"></button>
     <footer>${page === 0 ? `<button type="button" class="link" id="student">${tr('我註冊過了', 'I already signed up')}</button>` : ''}
-      <button type="button" id="go"${last ? '' : ' class="next"'}>${last ? tr('開始操練', 'Start practicing') : tr('跳過', 'Skip')}</button></footer></div>`;
+      <button type="button" id="go">${last ? tr('開始操練', 'Start practicing') : tr('跳過', 'Skip')}</button></footer></div>`;
   // 自動播放的音樂要能在開場就關掉
   document.getElementById('sound').onclick = () => setMusic(!music.paused && track() !== 'off' ? 'off' : TRACKS[0][0]);
   updateIntroSound();
