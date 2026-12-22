@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 "Chiron GoRound TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: #151412; background: var(--base, #efeee9); }
+  body { margin: 0; font: 16px/1.5 "Chiron GoRound TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: #151412; background: var(--base, #efeee9) var(--bg, none) top center / min(100vw, 520px) auto var(--tile, repeat-x); }
   main { max-width: 640px; margin: 0 auto; padding: 0 12px 96px; }
   h1 { font-size: 17px; text-align: center; letter-spacing: 2px; margin: 0; white-space: nowrap; }
   #head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
@@ -36,7 +36,8 @@
   #status { position: fixed; bottom: 68px; left: 8px; z-index: 8; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
   #status:empty { display: none; }
   .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .themes button { height: 72px; border-radius: 14px; border: 1px solid rgba(20,18,24,.15); color: #151412; }
+  .themes button { height: 84px; padding: 6px; border-radius: 14px; border: 1px solid rgba(20,18,24,.15); color: #151412; background-size: cover; background-position: center top; display: flex; align-items: flex-end; justify-content: center; }
+  .themes span { background: rgba(255,255,255,.88); border-radius: 99px; padding: 0 10px; font-size: 14px; }
   .themes button[aria-pressed=true] { border: 2px solid #151412; }
   /* 深色版：color-scheme 讓時間、下拉、打勾框的原生樣式一起變深 */
   .dark { color-scheme: dark; }
@@ -49,7 +50,7 @@
   .dark small { color: #aab0c8; }
   .dark a { color: #8ab4ff; }
   .themes button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .themes button[data-theme=星夜] { color: #fff; }
+  .themes button[data-theme=深色夜間] span { background: none; color: #fff; }
   .dark .themes button[aria-pressed=true] { border-color: #7af0ff; }
   /* 角色 */
   button.pet, .dark button.pet { border: 0; border-radius: 0; background: none; padding: 0; display: block; width: 100%; }
@@ -63,7 +64,7 @@
   .picks img { width: 100%; display: block; }
   .bubble { position: absolute; width: max-content; max-width: 60vw; background: #fff; color: #151412; border: 2px solid #151412; font-size: 14px; font-weight: 600; padding: 6px 11px; border-radius: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
   .bubble.on { opacity: 1; }
-  #stage { position: sticky; top: 0; z-index: 6; height: 30vh; height: 30svh; min-height: 240px; margin: 0 -12px; padding: 8px 12px 4px; background: var(--base, #efeee9); display: flex; flex-direction: column; gap: 4px; }
+  #stage { position: sticky; top: 0; z-index: 6; height: 30vh; height: 30svh; min-height: 240px; margin: 0 -12px; padding: 8px 12px 4px; background: var(--base, #efeee9) var(--bg, none) top center / min(100vw, 520px) auto var(--tile, repeat-x); display: flex; flex-direction: column; gap: 4px; }
   #top, #when { flex: none; font-size: 14px; }
   #top:empty, #when:empty { display: none; }
   #top button { padding: 4px 10px; line-height: 0; }
@@ -83,7 +84,7 @@
   #when { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: bold; white-space: nowrap; }
   #when [data-go] { padding: 4px 8px; }
   #when > span { margin: 0 auto; }
-  .score { text-align: center; border: 2px solid currentColor; border-radius: 14px; padding: 6px 10px; line-height: 1.2; font-size: 14px; }
+  .score { background: #fff; color: #151412; text-align: center; border: 2px solid currentColor; border-radius: 14px; padding: 6px 10px; line-height: 1.2; font-size: 14px; }
   .score b { display: block; font-size: 30px; }
   #jump { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; justify-content: center; gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--base, #efeee9); border-top: 2px solid currentColor; }
   #jump:empty { display: none; }
@@ -210,25 +211,30 @@ setInterval(() => { if (!document.hidden && !document.querySelector('.bubble.on'
 
 /* ---------- 背景設定（只記在這支手機） ---------- */
 const THEMES = [
-  // 名稱, 底色
-  ['繪本', '#efeee9'], ['晨光', '#fbf5e6'], ['海洋', '#edf3f8'], ['森林', '#eef3ec'], ['櫻花', '#f9eff1'],
-  ['薰衣草', '#f2f0f8'], ['夕陽', '#f9f0e9'], ['薄荷', '#ebf5f1'], ['星夜', '#121318'],
+  // 名稱, 圖片下方的底色, 圖片（背景素材／縮圖版）, 是否整頁重複
+  ['好土小牧場', '#deedba', 'bg/1.webp'], ['奶油方格手帳', '#fff9e9', 'bg/2.webp', true], ['杏桃色晨曦', '#ffe4c8', 'bg/3.webp'],
+  ['櫻桃野餐布', '#f8d7d0', 'bg/4.webp', true], ['薄荷海灣', '#ffe8bb', 'bg/5.webp'], ['薰衣草星夜', '#e7dffa', 'bg/6.webp'],
+  ['像素闖關草原', '#d2edac', 'bg/7.webp'], ['小雛菊植物誌', '#fff3d5', 'bg/8.webp'], ['深色夜間', '#121318'],
 ];
 function setTheme(name) {
-  const [chosen, base] = THEMES.find((t) => t[0] === name) || THEMES[0];
-  document.documentElement.classList.toggle('dark', chosen === '星夜');
-  document.documentElement.style.setProperty('--base', base);
+  const [chosen, base, image, tile] = THEMES.find((t) => t[0] === name || (name === '星夜' && t[0] === '深色夜間')) || THEMES[0];
+  const root = document.documentElement;
+  root.classList.toggle('dark', chosen === '深色夜間');
+  root.style.setProperty('--base', base);
+  root.style.setProperty('--bg', image ? `url(${image})` : 'none');
+  root.style.setProperty('--tile', tile ? 'repeat' : 'repeat-x');
 }
 setTheme(localStorage.getItem('hl247_theme'));
 
 const logout = () => { localStorage.setItem('hl247_last', localStorage.getItem('hl247_phone')); localStorage.removeItem('hl247_phone'); drawPet(); showHome(); };
 function showSettings(back, onLogout) {
   status('');
-  const now = localStorage.getItem('hl247_theme') || THEMES[0][0];
+  const saved = localStorage.getItem('hl247_theme');
+  const now = saved === '星夜' ? '深色夜間' : THEMES.some((t) => t[0] === saved) ? saved : THEMES[0][0];
   setHead();
   app.innerHTML = `<section><button class="plain" id="back">‹ 返回</button></section>
-    <section><h2>背景設計</h2><div class="themes">${THEMES.map(([name, base]) =>
-      `<button data-theme="${name}" aria-pressed="${name === now}" style="background:${base}">${name}</button>`).join('')}</div></section>
+    <section><h2>背景設計</h2><div class="themes">${THEMES.map(([name, base, image]) =>
+      `<button data-theme="${name}" aria-pressed="${name === now}" style="background-color:${base};background-image:${image ? `url(${image})` : 'none'}"><span>${name}</span></button>`).join('')}</div></section>
     <section><button class="plain" id="out" style="width:100%">登出</button></section>`;
   document.getElementById('out').onclick = onLogout;
   scrollTo(0, 0);
