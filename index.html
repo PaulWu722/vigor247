@@ -172,7 +172,7 @@ const EN = {
   主日聚會: "Lord's Day meeting", 邀約人: 'Invited someone', 申言稿: 'Prophecy draft', 主日申言: "Prophesied on Lord's Day", 禱告聚會: 'Prayer meeting', 讀經排: 'Bible reading group', 週六集中聚集: 'Saturday gathering',
   碎渣收集犬: 'Crumb Puppy', 國度種子: 'Kingdom Seed', 活力豬小排: 'Vigor Piggy', 平安喜樂水: 'Peace & Joy Soda', 人生奧蜜蜂: 'Mystery Bee', 五餅鱷魚: 'Five Loaves Croc',
   '加油！': 'Keep going!', '今天晨興了嗎？': 'Morning revival today?', 我們一起竭力往前: "Let's press on together", 有你真好: 'Glad you are here', 記得找活力伴禱告: 'Pray with your companion', 今天早點睡喔: 'Sleep early tonight',
-  好土小牧場: 'Good Soil Farm', 奶油方格手帳: 'Cream Grid', 杏桃色晨曦: 'Apricot Dawn', 櫻桃野餐布: 'Cherry Picnic', 薄荷海灣: 'Mint Bay', 薰衣草星夜: 'Lavender Night', 像素闖關草原: 'Pixel Meadow', 小雛菊植物誌: 'Daisy Garden', 深色夜間: 'Dark Mode',
+  好土小牧場: 'Good Soil Farm', 奶油方格手帳: 'Cream Grid', 杏桃色晨曦: 'Apricot Dawn', 櫻桃野餐布: 'Cherry Picnic', 薄荷海灣: 'Mint Bay', 薰衣草星夜: 'Lavender Night', 像素闖關草原: 'Pixel Meadow', 小雛菊植物誌: 'Daisy Garden', 深色夜間: 'Dark Mode', 神心渴望: "God's Heart's Desire", 羨慕做得勝者: 'Longing to Be an Overcomer',
 };
 const tr = (zh, en) => (isEn ? en ?? EN[zh] ?? zh : zh);
 if (isEn) {
@@ -303,6 +303,7 @@ const PAGES = {
   },
   music(home) {
     showPage(tr('背景音樂', 'Background music'), choices([...TRACKS.map(([id, name]) => [id, tr(name)]), ['off', tr('不播放', 'Off')]], 'music', track()), home);
+    app.querySelector('[data-music]').parentElement.style.flexWrap = 'wrap';
     app.querySelectorAll('[data-music]').forEach((b) => { b.onclick = () => { setMusic(b.dataset.music); PAGES.music(home); }; });
   },
   out(home) {
@@ -329,7 +330,7 @@ function toggleMenu(home, leave = (next) => next()) {
 addEventListener('click', (e) => { if (!e.target.closest('#menu, #set')) document.getElementById('menu').hidden = true; });
 
 /* ---------- 背景音樂（瀏覽器規定要先點一下畫面才能出聲） ---------- */
-const TRACKS = [['bgm', '神心渴望', 'audio/bgm.mp3']]; // 之後的新曲目加在這裡
+const TRACKS = [['bgm', '神心渴望', 'audio/bgm.mp3'], ['victor', '羨慕做得勝者', 'audio/victor.mp3']]; // 之後的新曲目加在這裡
 const music = new Audio();
 music.loop = true;
 music.preload = 'none';
