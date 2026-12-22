@@ -97,17 +97,23 @@
   @keyframes hop { 20% { transform: scale(1.15, .82); } 50% { transform: translateY(-24px) scale(.92, 1.1); } 75% { transform: scale(1.08, .9); } }
   @media (prefers-reduced-motion: reduce) { .pet img { animation: none !important; } }
   .item { width: 100%; text-align: left; margin-bottom: 6px; }
-  .welcome { padding-top: 16px; }
-  .welcome p { font-size: 30px; font-weight: bold; line-height: 1.4; margin: 0 0 24px; }
-  .welcome span:nth-child(2) { color: #a8a49c; }
-  .welcome span, .welcome .pair { display: block; animation: rise .9s ease-out backwards; }
-  .welcome span:nth-child(2) { animation-delay: .7s; }
-  .welcome .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; animation-delay: 1.4s; }
-  .welcome button { padding: 14px; font-size: 19px; }
+  /* 登入前的頁面放在畫面正中間 */
+  main:has(.welcome, .entry) { box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding-bottom: 12px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .entry h2 { text-align: center; }
+  .welcome { text-align: center; }
+  .welcome .elder { width: min(62vw, 230px); display: block; margin: 0 auto 8px; }
+  .dark .welcome .elder { filter: drop-shadow(0 0 2px #fff); }
+  .welcome .say { font-size: 22px; font-weight: bold; line-height: 1.6; margin: 0 0 8px; animation: rise .7s ease-out backwards; }
+  .welcome .say:nth-of-type(2) { animation-delay: 1.1s; }
+  .welcome .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; animation: rise .7s ease-out 2.2s backwards; }
+  .welcome .links { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
+  .welcome .links button { background: none; border: 0; color: inherit; font-size: 14px; font-weight: normal; text-decoration: underline; padding: 6px; }
+  .welcome button.big, .welcome .pair button, .entry .pair button, .entry .grid button { padding: 14px; font-size: 18px; }
+  .entry .pair, .entry .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .bar { height: 10px; border-radius: 9px; background: rgba(120,120,120,.18); overflow: hidden; margin-top: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .5s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-  @media (prefers-reduced-motion: reduce) { .welcome span, .welcome .pair { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .welcome .say, .welcome .pair { animation: none; } }
 </style>
 </head>
 <body>
@@ -235,7 +241,7 @@ function showSettings(back, onLogout) {
 function showPicker(next) {
   status('');
   setHead();
-  app.innerHTML = `<section><h2>選一個陪你操練的角色</h2><div class="picks">${CHARS.map(([id, name]) =>
+  app.innerHTML = `<section><h2>選一個操練的同伴吧？</h2><div class="picks">${CHARS.map(([id, name]) =>
     `<button type="button" class="plain" data-char="${id}">${charImg(id, name)}${name}</button>`).join('')}</div></section>`;
   scrollTo(0, 0);
   app.querySelectorAll('[data-char]').forEach((b) => { b.onclick = () => {
@@ -251,20 +257,72 @@ const showHome = () => ({ student: showLogin, staff: showStaffLogin }[localStora
 const backLabel = () => (localStorage.getItem('hl247_role') ? '切換身分' : '返回');
 
 /* ---------- 歡迎頁 ---------- */
+// 開場的老阿伯（原創線稿；有自己的圖時換掉這段）
+const ELDER = `<svg class="elder" viewBox="0 0 160 160" fill="#fff" stroke="#151412" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="老阿伯">
+  <path d="M34 156c2-32 22-48 46-48s44 16 46 48" fill="#8a9a86"/>
+  <path d="M136 156V92q0-10-9-10t-9 8" fill="none"/>
+  <circle cx="134" cy="122" r="8" fill="#f6dcc4"/>
+  <path d="M40 64c0-28 18-42 40-42s40 14 40 42-16 50-40 50-40-22-40-50z" fill="#f6dcc4"/>
+  <path d="M41 58c-10-2-13 14-1 20M119 58c10-2 13 14 1 20" />
+  <path d="M46 80c2 30 18 54 34 54s32-24 34-54c-10 10-20 6-34 6s-24 4-34-6z"/>
+  <path d="M80 84q-10 12-24 6M80 84q10 12 24 6" fill="none"/>
+  <path d="M52 56q10-9 20-1M88 55q10-8 20 1" stroke="#fff" stroke-width="8"/>
+  <path d="M52 56q10-9 20-1M88 55q10-8 20 1" fill="none" stroke-width="2"/>
+  <path d="M55 67q7-5 14 0M91 67q7-5 14 0M74 76q6 6 12 0M66 34q14-5 28 0" fill="none"/>
+  <path d="M72 98q8 6 16 0" fill="none"/></svg>`;
+
 function showWelcome() {
   status('');
   setHead();
-  app.innerHTML = `<div class="welcome"><p><span>歡迎你進入活力247</span><span>讓我們竭力往前</span></p>
-    <div class="pair"><button id="student">學生</button><button class="plain" id="staff">服事者</button></div></div>`;
+  app.innerHTML = `<div class="welcome">${ELDER}<div aria-live="polite" id="talk">
+      <p class="say">等你很久了...</p><p class="say">台中市召會的青年人呦～<br>你會是我們所期待的人嗎？</p>
+      <div class="pair"><button data-yes="1">是</button><button class="plain" data-yes="">否</button></div></div>
+    <div class="links"><button type="button" id="student">我註冊過了</button><button type="button" id="staff">我是服事者</button></div></div>`;
   document.getElementById('student').onclick = showLogin;
   document.getElementById('staff').onclick = showStaffLogin;
+  app.querySelectorAll('[data-yes]').forEach((b) => { b.onclick = () => {
+    document.getElementById('talk').innerHTML = `<p class="say">${b.dataset.yes ? '讓我看看你的實力吧！' : '來都來了，試看看吧⋯⋯'}</p>
+      <button class="big" id="go">繼續</button>`;
+    document.getElementById('go').onclick = () => onboard();
+  }; });
+}
+
+/* ---------- 第一次進入：一次問一題 ---------- */
+function onboard(d = {}, step = 0) {
+  status('');
+  setHead();
+  const nav = (next) => `<div class="row"><button type="button" class="plain" id="back">返回</button>${next || '<span></span>'}</div>`;
+  const body = [
+    `<h2>你的名字是？</h2><label><input name="name" required maxlength="30" autocomplete="name" aria-label="名字" value="${esc(d.name)}"></label>${nav('<button>下一步</button>')}`,
+    `<h2>你是</h2><div class="pair">${['弟兄', '姊妹'].map((g) => `<button type="button" data-k="gender" data-v="${g}">${g}</button>`).join('')}</div>${nav()}`,
+    `<h2>你的學校</h2><div class="grid">${SCHOOLS.map((x) => `<button type="button" class="plain" data-k="school" data-v="${x}">${x}</button>`).join('')}</div>${nav()}`,
+    `<h2>手機號碼</h2><label><input name="phone" ${PHONE} aria-label="手機號碼" value="${esc(d.phone)}"><small>之後登入用</small></label>${nav('<button>下一步</button>')}`,
+  ][step];
+  app.innerHTML = `<section class="entry"><form id="f">${body}</form></section>`;
+  scrollTo(0, 0);
+  document.getElementById('back').onclick = () => (step ? onboard(d, step - 1) : showHome());
+  app.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => onboard({ ...d, [b.dataset.k]: b.dataset.v }, step + 1); });
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    if (step === 0) {
+      const name = e.target.elements.namedItem('name').value.trim();
+      if (name) onboard({ ...d, name }, 1);
+      return;
+    }
+    const phone = e.target.elements.namedItem('phone').value;
+    try {
+      // 號碼註冊過就直接登入，不覆蓋原本的資料
+      const me = await rpc('login', { p_phone: phone });
+      enter(me || await rpc('register', { p_phone: phone, p_name: d.name, p_gender: d.gender, p_school: d.school }));
+    } catch (err) { fail(err); }
+  };
 }
 
 /* ---------- 登入與註冊 ---------- */
 function showLogin() {
   status('');
   setHead();
-  app.innerHTML = `<section><h2>學生登入</h2><form id="f">
+  app.innerHTML = `<section class="entry"><h2>學生登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
@@ -273,25 +331,7 @@ function showLogin() {
     const phone = e.target.phone.value;
     try {
       const me = await rpc('login', { p_phone: phone });
-      if (me) enter(me); else showRegister(phone);
-    } catch (err) { fail(err); }
-  };
-}
-
-function showRegister(phone) {
-  setHead();
-  app.innerHTML = `<section><h2>第一次登入，請填寫資料</h2><form id="f">
-      <label>手機號碼<input value="${esc(phone)}" disabled></label>
-      <label>姓名<input name="name" required maxlength="30" autocomplete="name"></label>
-      <label>性別<select name="gender" required><option value="">請選擇</option><option>弟兄</option><option>姊妹</option></select></label>
-      <label>學校<select name="school" required><option value="">請選擇</option>${SCHOOLS.map((s) => `<option>${s}</option>`).join('')}</select></label>
-      <div class="row"><button type="button" class="plain" id="back">返回</button><button>選角色</button></div></form></section>`;
-  document.getElementById('back').onclick = showLogin;
-  document.getElementById('f').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = e.target.elements;
-    try {
-      enter(await rpc('register', { p_phone: phone, p_name: f.namedItem('name').value, p_gender: f.gender.value, p_school: f.school.value }));
+      if (me) enter(me); else onboard({ phone });
     } catch (err) { fail(err); }
   };
 }
@@ -415,7 +455,7 @@ async function showWeek(me, offset) {
 function showStaffLogin() {
   status('');
   setHead();
-  app.innerHTML = `<section><h2>服事者登入</h2><form id="f">
+  app.innerHTML = `<section class="entry"><h2>服事者登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
