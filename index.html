@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 "Chiron GoRound TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: #151412; background: var(--base, #efeee9) var(--bg, none) top center / min(100vw, 520px) auto var(--tile, repeat-x); }
   main { max-width: 640px; margin: 0 auto; padding: 0 12px 96px; }
-  h1 { font-size: 17px; text-align: center; letter-spacing: 2px; margin: 0; white-space: nowrap; }
+  h1 { font-size: clamp(14px, 4.4vw, 17px); text-align: center; letter-spacing: 1px; margin: 0; white-space: nowrap; }
   #head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
   #head > * { grid-area: 1 / 1; }
   h2 { font-size: 17px; margin: 0 0 8px; }
@@ -19,7 +19,13 @@
   label { display: block; margin-bottom: 8px; }
   input, select, textarea, button { font: inherit; }
   input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-width: 0; padding: 8px; border: 1.5px solid rgba(20,18,24,.1); border-radius: 12px; background: #fff; color: inherit; }
-  input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: #151412; }
+  /* 所有欄位同高；iPhone 的時間欄有自己的最小寬度、空白時會塌掉，要關掉原生外觀 */
+  input:not([type=checkbox]):not([type=radio]), select { height: 44px; }
+  input[type=time], input[type=datetime-local] { display: block; -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  input::-webkit-date-and-time-value { margin: 0; min-height: 1.5em; text-align: center; }
+  input[type=time] { padding: 8px 2px; text-align: center; font-size: clamp(13px, 3.9vw, 16px); }
+  input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+  input[type=checkbox] { flex: none; width: 22px; height: 22px; vertical-align: middle; accent-color: #151412; }
   button { padding: 8px 16px; border: 1px solid #141218; border-radius: 99px; background: #141218; color: #fff; font-weight: 600; cursor: pointer; }
   button.plain { background: #fff; border: 2px solid #151412; color: #151412; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
@@ -28,12 +34,14 @@
   th:first-child { width: 30%; }
   .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
   .row button, .row > span:has(button) { white-space: nowrap; flex: none; }
-  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .person { display: flex; gap: 4px; }
-  .person select { width: 4.2em; flex: none; }
-  .day { display: grid; grid-template-columns: 2.5em 1fr 1fr 4.5em; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .people { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  .person { display: flex; gap: 4px; min-width: 0; }
+  .person select { width: 3.6em; flex: none; padding: 8px 2px; }
+  .day { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) minmax(0, 1fr) 3.8em; gap: 6px; margin-bottom: 6px; align-items: center; }
+  #s-daily { padding-left: 10px; padding-right: 10px; }
+  .day input { padding-left: 2px; padding-right: 2px; text-align: center; }
   .total { font-size: 22px; font-weight: bold; text-align: center; }
-  #status { position: fixed; bottom: 68px; left: 8px; z-index: 8; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
+  #status { position: fixed; bottom: calc(68px + env(safe-area-inset-bottom)); left: 8px; z-index: 8; background: #222; color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 14px; }
   #status:empty { display: none; }
   .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .themes button { height: 84px; padding: 6px; border-radius: 14px; border: 1px solid rgba(20,18,24,.15); color: #151412; background-size: cover; background-position: center top; display: flex; align-items: flex-end; justify-content: center; }
@@ -68,7 +76,7 @@
   #top, #when { flex: none; font-size: 14px; }
   #top:empty, #when:empty { display: none; }
   #top button { padding: 4px 10px; line-height: 0; }
-  #top .who { line-height: 1.25; max-width: calc(50% - 90px); overflow-wrap: anywhere; }
+  #top .who { line-height: 1.25; max-width: calc(50% - 76px); overflow-wrap: anywhere; }
   #top small { display: block; font-size: 12px; opacity: .7; }
   #mid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: 100%; align-items: center; }
   #prev { justify-self: start; }
@@ -91,7 +99,7 @@
   #jump button { flex: 1; max-width: 160px; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
   [id^=s-] { scroll-margin-top: calc(max(45svh, 240px) + 8px); }
   body:has(#app input:not([type=checkbox]):focus, #app textarea:focus) #jump { display: none; }
-  #when input { width: 3.2em; padding: 2px; text-align: center; }
+  #stage #when input { width: 3.2em; height: 34px; padding: 2px; text-align: center; }
   /* 打字時讓舞台跟著捲走，才有空間；用 relative 版面不會跳 */
   body:has(#app input:not([type=checkbox]):focus, #app textarea:focus) #stage { position: relative; }
   main:has(.welcome) h1 { display: none; }
