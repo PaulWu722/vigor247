@@ -257,11 +257,13 @@ async function showStaffList(auth, offset) {
   try { res = await rpc('staff_week', { ...auth, p_week: week }); }
   catch (e) { return fail(e); }
   status('');
+  // 服事者先回覆時會產生空白紀錄，不能算已填
+  const filled = (s) => Object.keys(s.data || {}).length > 0;
   app.innerHTML = `<section><div class="row"><span>服事者 ${esc(res.name)}・${esc(res.schools.join('／'))}</span>
       <button class="plain" id="out">登出</button></div>${weekBar(offset)}</section>
-    <section>${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
+    <section>${res.students.length ? `<h2>本週已填 ${res.students.filter(filled).length}／${res.students.length} 人</h2>` : ''}${res.students.map((s, i) => `<button class="plain item" data-i="${i}">
       <b>${esc(s.name)}</b> ${esc(s.gender)}・${esc(s.school)}<br>
-      ${s.data ? `總分 ${score(s.data).total}` : '本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
+      ${filled(s) ? `✅ 已填・總分 ${score(s.data).total}` : '⬜ 本週未填'}${s.data?.needTalk ? '・需要約交通' : ''}${s.comment ? '・已回覆' : ''}</button>`).join('') || '<small>還沒有學生註冊</small>'}</section>`;
   document.getElementById('out').onclick = showWelcome;
   app.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => showStaffList(auth, offset + Number(b.dataset.go)); });
   app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => showStudent(auth, offset, res.students[b.dataset.i]); });
