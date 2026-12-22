@@ -274,8 +274,8 @@ function greeter() {
   const found = CHARS.find((c) => c[0] === localStorage.getItem(`hl247_char_${localStorage.getItem('hl247_last')}`));
   return found ? `<div class="greet">${charImg(found[0], '')}<b>${found[1]}</b></div>` : '';
 }
-const showHome = () => ({ student: showLogin, staff: showStaffLogin }[localStorage.getItem('hl247_role')] || showWelcome)();
-const backLabel = () => (localStorage.getItem('hl247_role') ? '切換身分' : '返回');
+const showHome = () => (localStorage.getItem('hl247_role') ? showLogin : showWelcome)();
+const backLabel = () => (localStorage.getItem('hl247_role') ? '第一次使用' : '返回');
 
 /* ---------- 歡迎頁 ---------- */
 // 開場的老阿伯：動畫；減少動態效果的使用者看靜態圖
@@ -287,9 +287,8 @@ function showWelcome() {
   app.innerHTML = `<div class="welcome">${ELDER}<div aria-live="polite" id="talk">
       <p class="say">等你很久了...</p><p class="say">台中市召會的青年人呦～<br>你會是我們所期待的人嗎？</p>
       <div class="pair"><button data-yes="1">是</button><button class="plain" data-yes="">否</button></div></div>
-    <div class="links"><button type="button" id="student">我註冊過了</button><button type="button" id="staff">我是服事者</button></div></div>`;
+    <div class="links"><button type="button" id="student">我註冊過了</button></div></div>`;
   document.getElementById('student').onclick = showLogin;
-  document.getElementById('staff').onclick = showStaffLogin;
   app.querySelectorAll('[data-yes]').forEach((b) => { b.onclick = () => {
     document.getElementById('talk').innerHTML = `<p class="say">${b.dataset.yes ? '讓我看看你的實力吧！' : '來都來了，試看看吧⋯⋯'}</p>
       <button class="big" id="go">繼續</button>`;
@@ -322,8 +321,7 @@ function onboard(d = {}, step = 0) {
     const phone = e.target.elements.namedItem('phone').value;
     try {
       // 號碼註冊過就直接登入，不覆蓋原本的資料
-      const me = await rpc('login', { p_phone: phone });
-      enter(me || await rpc('register', { p_phone: phone, p_name: d.name, p_gender: d.gender, p_school: d.school }));
+      if (!(await signIn(phone))) enter(await rpc('register', { p_phone: phone, p_name: d.name, p_gender: d.gender, p_school: d.school }));
     } catch (err) { fail(err); }
   };
 }
@@ -332,7 +330,7 @@ function onboard(d = {}, step = 0) {
 function showLogin() {
   status('');
   setHead();
-  app.innerHTML = `${greeter()}<section class="entry"><h2>學生登入</h2><form id="f">
+  app.innerHTML = `${greeter()}<section class="entry"><h2>登入</h2><form id="f">
       <label>手機號碼<input name="phone" ${PHONE}></label>
       <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
   document.getElementById('back').onclick = showWelcome;
@@ -340,8 +338,7 @@ function showLogin() {
     e.preventDefault();
     const phone = e.target.phone.value;
     try {
-      const me = await rpc('login', { p_phone: phone });
-      if (me) enter(me); else onboard({ phone });
+      if (!(await signIn(phone))) onboard({ phone });
     } catch (err) { fail(err); }
   };
 }
@@ -462,17 +459,15 @@ async function showWeek(me, offset) {
 }
 
 /* ---------- 服事者 ---------- */
-function showStaffLogin() {
-  status('');
-  setHead();
-  app.innerHTML = `${greeter()}<section class="entry"><h2>服事者登入</h2><form id="f">
-      <label>手機號碼<input name="phone" ${PHONE}></label>
-      <div class="row"><button type="button" class="plain" id="back">${backLabel()}</button><button>進入</button></div></form></section>`;
-  document.getElementById('back').onclick = showWelcome;
-  document.getElementById('f').onsubmit = (e) => {
-    e.preventDefault();
-    staffEnter(e.target.phone.value);
-  };
+const isStaff = (phone) => rpc('staff_week', { p_phone: phone, p_week: ymd(monday(0)) })
+  .then(() => true, (e) => { if (e.message.includes('不是服事者')) return false; throw e; });
+
+// 服事者直接進名單；學生進操練表；查無此號碼回傳 false
+async function signIn(phone) {
+  if (await isStaff(phone)) { await staffEnter(phone); return true; }
+  const me = await rpc('login', { p_phone: phone });
+  if (me) enter(me);
+  return !!me;
 }
 
 async function staffEnter(phone) {
@@ -530,10 +525,8 @@ function showStudent(auth, offset, s) {
 (async () => {
   const phone = localStorage.getItem('hl247_phone');
   if (!phone) return showHome();
-  if (localStorage.getItem('hl247_role') === 'staff') { showStaffLogin(); return staffEnter(phone); }
   try {
-    const me = await rpc('login', { p_phone: phone });
-    if (me) enter(me); else showHome();
+    if (!(await signIn(phone))) showHome();
   } catch (e) { showHome(); fail(e); }
 })();
 </script>
