@@ -149,7 +149,9 @@
   @media (prefers-reduced-motion: reduce) { .field .soil .grow { animation: none; } }
   #s-land details { border-top: 1px solid rgba(20,18,24,.1); padding: 6px 0; }
   #s-land summary { cursor: pointer; font-weight: 600; }
-  #s-land textarea { margin-top: 6px; }
+  #s-land label { margin: 6px 0 0; font-size: 14px; }
+  #s-land .entry-land { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(120,120,120,.08); }
+  #s-land .when-what { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 6px; }
 
 </style>
 </head>
@@ -483,7 +485,8 @@ const CROPS = {
 };
 const crop = () => CROPS[localStorage.getItem(charKey())] || ['🥕', '胡蘿蔔', '根', '胡蘿蔔田', '長出', '#9a6a3f', 'carrot'];
 const todayIndex = () => (new Date().getDay() + 6) % 7;
-const landCount = (d, j) => (d.goodland?.[j] || []).slice(0, LAND).filter((t) => String(t ?? '').trim()).length;
+// 每天：一段經文＋三則（時間點、事情、享受的心得）；寫了心得才算一則
+const landCount = (d, j) => (d.goodland?.[j]?.items || []).slice(0, LAND).filter((it) => String(it?.joy ?? '').trim()).length;
 const carrots = (n) => crop()[0].repeat(n) + '·'.repeat(LAND - n);
 let grown = -1;
 // 只在本週顯示：今天寫了幾則，田裡就長幾個
@@ -506,9 +509,13 @@ const grewText = (full) => {
 
 // 撰寫美地自己一頁；服事者看學生時，接在操練表下面
 const landHtml = (d, offset = 0) => `
-  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天寫三則，每寫一則，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Write three a day. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
+  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天三則，寫下時間點、事情和享受的心得；寫好一則心得，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Three a day: time, what happened and what you enjoyed. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
     ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
-      ${Array.from({ length: LAND }, (_, k) => `<textarea data-p="goodland.${j}.${k}" rows="2" maxlength="500" aria-label="${dayName(x)} ${tr(`美地第${k + 1}則`, `Good Land ${k + 1}`)}">${esc(d.goodland?.[j]?.[k])}</textarea>`).join('')}</details>`).join('')}
+      <label class="verse">${tr('經文', 'Verse')}<textarea data-p="goodland.${j}.verse" rows="2" maxlength="500">${esc(d.goodland?.[j]?.verse)}</textarea></label>
+      ${Array.from({ length: LAND }, (_, k) => { const it = d.goodland?.[j]?.items?.[k] || {}; const p = `goodland.${j}.items.${k}`; return `<div class="entry-land"><b>${tr(`第${k + 1}則`, `No. ${k + 1}`)}</b>
+        <div class="when-what"><label>${tr('時間點', 'Time')}<input type="time" data-p="${p}.time" value="${esc(it.time)}"></label>
+        <label>${tr('事情', 'What happened')}<input data-p="${p}.event" maxlength="100" value="${esc(it.event)}"></label></div>
+        <label>${tr('享受的心得', 'What I enjoyed')}<textarea data-p="${p}.joy" rows="3" maxlength="500">${esc(it.joy)}</textarea></label></div>`; }).join('')}</details>`).join('')}
   </section>`;
 
 /* ---------- 操練表 ---------- */
