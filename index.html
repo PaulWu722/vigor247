@@ -139,11 +139,11 @@
   .bar { height: 10px; border-radius: 9px; background: rgba(120,120,120,.18); overflow: hidden; margin-top: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .5s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-  /* 撰寫美地：角色旁的田，每寫一則長一個（長什麼看同伴） */
+  /* 撰寫美地：角色旁的狗屋、冰箱、魚缸…，每寫一則多一個（看同伴） */
   button.field, .dark button.field { background: #fff; color: #151412; border: 2px solid currentColor; border-radius: 14px; padding: 6px 8px; line-height: 1.2; font-size: 13px; font-weight: 600; text-align: center; }
   .field .soil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px auto 2px; padding: 4px 6px; background: #9a6a3f; border-radius: 10px; }
   .field .soil span { display: block; width: 26px; height: 26px; font-size: 20px; line-height: 26px; }
-  .field .soil .hole { width: 14px; height: 6px; margin: 10px 6px; border-radius: 50%; background: #5e3d20; }
+  .field .soil .hole { width: 14px; height: 6px; margin: 10px 6px; border-radius: 50%; background: rgba(0,0,0,.28); }
   .field .soil .grow { animation: sprout .8s; }
   @keyframes sprout { from { transform: translateY(12px) scale(.2); opacity: 0; } 60% { transform: translateY(-4px) scale(1.15); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .field .soil .grow { animation: none; } }
@@ -474,16 +474,16 @@ function enter(me) {
 
 /* ---------- 撰寫美地：每天三則，每寫一則田裡就長一個 ---------- */
 const LAND = 3;
-// 每隻同伴的田長的東西不一樣：圖示, 名稱, 量詞, 田的名字, 動詞, 田的底色, 英文
+// 每隻同伴旁邊放的東西不一樣：圖示, 名稱, 量詞, 放在哪, 動詞, 容器的樣子, 英文
 const CROPS = {
-  dog: ['🦴', '狗骨頭', '根', '骨頭田', '長出', '#9a6a3f', 'bone'],
-  sprout: ['🍀', '幸運草', '株', '幸運草田', '長出', '#7a8f3a', 'clover'],
-  pig: ['🍖', '帶骨肉', '塊', '肉肉田', '長出', '#9a6a3f', 'meat'],
-  pepsi: ['🥤', '可樂瓶', '瓶', '可樂田', '長出', '#9a6a3f', 'cola'],
-  crocodile: ['🐟', '小魚', '條', '小魚池', '游來', '#4a8fc0', 'fish'],
-  bee: ['🍯', '蜂蜜', '罐', '蜂巢', '裝滿', '#d89a2b', 'honey'],
+  dog: ['🦴', '狗骨頭', '根', '狗屋', '多了', 'background:#c98a4b;border:3px solid #7a4a22;border-radius:22px 22px 6px 6px', 'bone'],
+  sprout: ['🍀', '幸運草', '株', '幸運草田', '長出', 'background:#8a5a33', 'clover'],
+  pig: ['🍖', '帶骨肉', '塊', '冰箱', '多了', 'background:#eef3f6;border:3px solid #8a99a6;border-radius:8px', 'meat'],
+  pepsi: ['🥤', '可樂', '瓶', '可樂冰箱', '多了', 'background:#d62828;border:3px solid #8f1414;border-radius:8px', 'cola'],
+  crocodile: ['🐟', '小魚', '條', '魚缸', '游來', 'background:#bfe6f7;border:3px solid #4a8fc0;border-radius:6px', 'fish'],
+  bee: ['🍯', '蜂蜜', '罐', '蜂巢', '多了', 'background:#f2b632;border:3px solid #b07d12;border-radius:40%', 'honey'],
 };
-const crop = () => CROPS[localStorage.getItem(charKey())] || ['🥕', '胡蘿蔔', '根', '胡蘿蔔田', '長出', '#9a6a3f', 'carrot'];
+const crop = () => CROPS[localStorage.getItem(charKey())] || ['🥕', '胡蘿蔔', '根', '胡蘿蔔田', '長出', 'background:#8a5a33', 'carrot'];
 const todayIndex = () => (new Date().getDay() + 6) % 7;
 // 每天：一段經文＋三則（時間點、事情、享受的心得）；寫了心得才算一則
 const landCount = (d, j) => (d.goodland?.[j]?.items || []).slice(0, LAND).filter((it) => String(it?.joy ?? '').trim()).length;
@@ -501,15 +501,15 @@ function drawField(d) {
   field.setAttribute('aria-label', tr(`${place}，今天有 ${n} ${unit}${name}，共 ${LAND} ${unit}`, `Good Land: ${n} of ${LAND} ${en} today`));
   grown = n;
 }
-const fieldHtml = () => `<button type="button" class="field">${tr(crop()[3], 'Good Land')}<div class="soil" style="background:${crop()[5]}"></div><span class="count"></span></button>`;
+const fieldHtml = () => `<button type="button" class="field">${tr(crop()[3], 'Good Land')}<div class="soil" style="${crop()[5]}"></div><span class="count"></span></button>`;
 const grewText = (full) => {
-  const [, name, unit, , verb, , en] = crop();
-  return full ? tr(`今天的${name}都滿了！`, `All of today's ${en} are here!`) : tr(`${verb}一${unit}${name}！`, `One more ${en}!`);
+  const [, name, unit, place, verb, , en] = crop();
+  return full ? tr(`今天的${name}都滿了！`, `All of today's ${en} are here!`) : tr(`${place}${verb}一${unit}${name}！`, `One more ${en}!`);
 };
 
 // 撰寫美地自己一頁；服事者看學生時，接在操練表下面
 const landHtml = (d, offset = 0) => `
-  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天三則，寫下時間點、事情和享受的心得；寫好一則心得，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Three a day: time, what happened and what you enjoyed. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
+  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天三則，寫下時間點、事情和享受的心得；寫好一則心得，${crop()[3]}就${crop()[4].replace('了', '')}一${crop()[2]}${crop()[1]}`, `Three a day: time, what happened and what you enjoyed. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
     ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
       <label class="verse">${tr('經文', 'Verse')}<textarea data-p="goodland.${j}.verse" rows="2" maxlength="500">${esc(d.goodland?.[j]?.verse)}</textarea></label>
       ${Array.from({ length: LAND }, (_, k) => { const it = d.goodland?.[j]?.items?.[k] || {}; const p = `goodland.${j}.items.${k}`; return `<div class="entry-land"><b>${tr(`第${k + 1}則`, `No. ${k + 1}`)}</b>
