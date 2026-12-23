@@ -139,7 +139,7 @@
   .bar { height: 10px; border-radius: 9px; background: rgba(120,120,120,.18); overflow: hidden; margin-top: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .5s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-  /* 撰寫美地：角色旁的胡蘿蔔田，每寫一則長一根 */
+  /* 撰寫美地：角色旁的田，每寫一則長一個（長什麼看同伴） */
   button.field, .dark button.field { background: #fff; color: #151412; border: 2px solid currentColor; border-radius: 14px; padding: 6px 8px; line-height: 1.2; font-size: 13px; font-weight: 600; text-align: center; }
   .field .soil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px auto 2px; padding: 4px 6px; background: #9a6a3f; border-radius: 10px; }
   .field .soil span { display: block; width: 26px; height: 26px; font-size: 20px; line-height: 26px; }
@@ -183,7 +183,7 @@ const EN = {
   主日聚會: "Lord's Day meeting", 邀約人: 'Invited someone', 申言稿: 'Prophecy draft', 主日申言: "Prophesied on Lord's Day", 禱告聚會: 'Prayer meeting', 讀經排: 'Bible reading group', 週六集中聚集: 'Saturday gathering',
   碎渣收集犬: 'Crumb Puppy', 國度種子: 'Kingdom Seed', 活力豬小排: 'Vigor Piggy', 平安喜樂水: 'Peace & Joy Soda', 人生奧蜜蜂: 'Mystery Bee', 五餅鱷魚: 'Five Loaves Croc',
   '加油！': 'Keep going!', '今天晨興了嗎？': 'Morning revival today?', 我們一起竭力往前: "Let's press on together", 有你真好: 'Glad you are here', 記得找活力伴禱告: 'Pray with your companion', 今天早點睡喔: 'Sleep early tonight',
-  撰寫美地: 'Write the Good Land', 胡蘿蔔田: 'Carrot field', '長出一根胡蘿蔔！': 'A carrot grew!', '今天的胡蘿蔔都長滿了！': 'All of today\'s carrots have grown!',
+  撰寫美地: 'Write the Good Land',
   好土小牧場: 'Good Soil Farm', 奶油方格手帳: 'Cream Grid', 杏桃色晨曦: 'Apricot Dawn', 櫻桃野餐布: 'Cherry Picnic', 薄荷海灣: 'Mint Bay', 薰衣草星夜: 'Lavender Night', 像素闖關草原: 'Pixel Meadow', 小雛菊植物誌: 'Daisy Garden', 深色夜間: 'Dark Mode', 神心渴望: "God's Heart's Desire", 羨慕做得勝者: 'Longing to Be an Overcomer',
 };
 const tr = (zh, en) => (isEn ? en ?? EN[zh] ?? zh : zh);
@@ -468,24 +468,39 @@ function enter(me) {
   withChar(() => showWeek(me, 0));
 }
 
-/* ---------- 撰寫美地：每天三則，每寫一則胡蘿蔔田就長一根 ---------- */
+/* ---------- 撰寫美地：每天三則，每寫一則田裡就長一個 ---------- */
 const LAND = 3;
+// 每隻同伴的田長的東西不一樣：圖示, 名稱, 量詞, 田的名字, 動詞, 田的底色, 英文
+const CROPS = {
+  dog: ['🦴', '狗骨頭', '根', '骨頭田', '長出', '#9a6a3f', 'bone'],
+  sprout: ['🍀', '幸運草', '株', '幸運草田', '長出', '#7a8f3a', 'clover'],
+  pig: ['🍖', '帶骨肉', '塊', '肉肉田', '長出', '#9a6a3f', 'meat'],
+  pepsi: ['🥤', '可樂瓶', '瓶', '可樂田', '長出', '#9a6a3f', 'cola'],
+  crocodile: ['🐟', '小魚', '條', '小魚池', '游來', '#4a8fc0', 'fish'],
+  bee: ['🍯', '蜂蜜', '罐', '蜂巢', '裝滿', '#d89a2b', 'honey'],
+};
+const crop = () => CROPS[localStorage.getItem(charKey())] || ['🥕', '胡蘿蔔', '根', '胡蘿蔔田', '長出', '#9a6a3f', 'carrot'];
 const todayIndex = () => (new Date().getDay() + 6) % 7;
 const landCount = (d, j) => (d.goodland?.[j] || []).slice(0, LAND).filter((t) => String(t ?? '').trim()).length;
-const carrots = (n) => '🥕'.repeat(n) + '·'.repeat(LAND - n);
+const carrots = (n) => crop()[0].repeat(n) + '·'.repeat(LAND - n);
 let grown = -1;
-// 只在本週顯示：今天寫了幾則，就有幾根胡蘿蔔
+// 只在本週顯示：今天寫了幾則，田裡就長幾個
 function drawField(d) {
   const field = document.querySelector('#stage .field');
   if (!field) return;
   const n = landCount(d, todayIndex());
   field.querySelector('.soil').innerHTML = Array.from({ length: LAND }, (_, i) =>
-    i < n ? `<span class="${grown >= 0 && i >= grown ? 'grow' : ''}">🥕</span>` : '<span class="hole"></span>').reverse().join('');
+    i < n ? `<span class="${grown >= 0 && i >= grown ? 'grow' : ''}">${crop()[0]}</span>` : '<span class="hole"></span>').reverse().join('');
   field.querySelector('.count').textContent = `${n}/${LAND}`;
-  field.setAttribute('aria-label', tr(`胡蘿蔔田，今天長了 ${n} 根，共 ${LAND} 根`, `Carrot field: ${n} of ${LAND} carrots today`));
+  const [, name, unit, place, , , en] = crop();
+  field.setAttribute('aria-label', tr(`${place}，今天有 ${n} ${unit}${name}，共 ${LAND} ${unit}`, `Good Land: ${n} of ${LAND} ${en} today`));
   grown = n;
 }
-const fieldHtml = `<button type="button" class="field">${tr('胡蘿蔔田', 'Carrots')}<div class="soil"></div><span class="count"></span></button>`;
+const fieldHtml = () => `<button type="button" class="field">${tr(crop()[3], 'Good Land')}<div class="soil" style="background:${crop()[5]}"></div><span class="count"></span></button>`;
+const grewText = (full) => {
+  const [, name, unit, , verb, , en] = crop();
+  return full ? tr(`今天的${name}都滿了！`, `All of today's ${en} are here!`) : tr(`${verb}一${unit}${name}！`, `One more ${en}!`);
+};
 
 /* ---------- 操練表 ---------- */
 function formHtml(d, offset = 0) {
@@ -517,7 +532,7 @@ function formHtml(d, offset = 0) {
       <input type="number" data-p="study.${j}" aria-label="${dayName(x)} ${tr('讀書時數', 'study hours')}" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
     <b>${tr('本週讀書總時數：', 'Study this week: ')}<span data-sum="study"></span> ${tr('小時', 'hours')}</b></section>
 
-  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr('每天寫三則，每寫一則胡蘿蔔田就長出一根胡蘿蔔', 'Write three a day. Each one grows a carrot in your field.')}</small></h2>
+  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天寫三則，每寫一則，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Write three a day. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
     ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
       ${Array.from({ length: LAND }, (_, k) => `<textarea data-p="goodland.${j}.${k}" rows="2" maxlength="500" aria-label="${dayName(x)} ${tr(`美地第${k + 1}則`, `Good Land ${k + 1}`)}">${esc(d.goodland?.[j]?.[k])}</textarea>`).join('')}</details>`).join('')}
   </section>
@@ -582,7 +597,7 @@ async function showWeek(me, offset) {
   weekHead(`<span class="who">${esc(me.name)}${tr(esc(me.gender), ' ' + tr(me.gender))}<small>${tr(esc(me.school))}</small></span>
       ${menuButton}`, offset, {
     week: `<label style="margin:0">${tr('第', 'Week')} <input data-p="weekNo" inputmode="numeric" maxlength="3" aria-label="${tr('第幾週', 'Week number')}" value="${esc(data.weekNo)}"> ${tr('週', '')}</label>`,
-    side: scoreBox, jump: jumpBar, prev: offset === 0 ? fieldHtml : '' });
+    side: scoreBox, jump: jumpBar, prev: offset === 0 ? fieldHtml() : '' });
   grown = -1;
   updateSums(data);
   const onInput = (e) => {
@@ -592,7 +607,7 @@ async function showWeek(me, offset) {
     const gain = score(data).total - before;
     if (el.type === 'checkbox' && el.checked) say(gain > 0 ? tr(`讚，+${gain} 分`, `Nice, +${gain} pts`) : tr('很好！', 'Good!'));
     const land = landCount(data, todayIndex());
-    if (offset === 0 && land > landBefore) say(tr(land === LAND ? '今天的胡蘿蔔都長滿了！' : '長出一根胡蘿蔔！'));
+    if (offset === 0 && land > landBefore) say(grewText(land === LAND));
     updateSums(data);
     pending = { p_phone: me.phone, p_week: week, p_data: data };
     clearTimeout(timer);
