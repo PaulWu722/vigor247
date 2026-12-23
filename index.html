@@ -141,12 +141,11 @@
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
   /* 撰寫美地：角色旁的狗屋、冰箱、魚缸…，每寫一則多一個（看同伴） */
   button.field, .dark button.field { background: #fff; color: #151412; border: 2px solid currentColor; border-radius: 14px; padding: 6px 8px; line-height: 1.2; font-size: 13px; font-weight: 600; text-align: center; }
-  .field .soil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px auto 2px; padding: 4px 6px; background: #9a6a3f; border-radius: 10px; }
-  .field .soil span { display: block; width: 26px; height: 26px; font-size: 20px; line-height: 26px; }
-  .field .soil .hole { width: 14px; height: 6px; margin: 10px 6px; border-radius: 50%; background: rgba(0,0,0,.28); }
-  .field .soil .grow { animation: sprout .8s; }
+  .field .soil svg { display: block; width: 64px; height: 96px; margin: 4px auto 2px; overflow: visible; }
+  .field .ghost { opacity: .16; }
+  .field .grow { transform-box: fill-box; transform-origin: center bottom; animation: sprout .8s; }
   @keyframes sprout { from { transform: translateY(12px) scale(.2); opacity: 0; } 60% { transform: translateY(-4px) scale(1.15); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .field .soil .grow { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .field .grow { animation: none; } }
   #s-land details { border-top: 1px solid rgba(20,18,24,.1); padding: 6px 0; }
   #s-land summary { cursor: pointer; font-weight: 600; }
   #s-land label { margin: 6px 0 0; font-size: 14px; }
@@ -489,19 +488,54 @@ const todayIndex = () => (new Date().getDay() + 6) % 7;
 const landCount = (d, j) => (d.goodland?.[j]?.items || []).slice(0, LAND).filter((it) => String(it?.joy ?? '').trim()).length;
 const carrots = (n) => crop()[0].repeat(n) + '·'.repeat(LAND - n);
 let grown = -1;
-// 只在本週顯示：今天寫了幾則，田裡就長幾個
+/* 同伴旁邊的插圖：容器畫在 80×120 的格子裡，三個位置放長出來的東西（每樣以 0,0 為中心） */
+const INK = 'stroke="#151412" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+const ITEM = {
+  bone: `<circle cx="-10" cy="-3" r="4" fill="#fff7e6" ${INK}/><circle cx="-10" cy="3" r="4" fill="#fff7e6" ${INK}/><circle cx="10" cy="-3" r="4" fill="#fff7e6" ${INK}/><circle cx="10" cy="3" r="4" fill="#fff7e6" ${INK}/><rect x="-10" y="-3" width="20" height="6" fill="#fff7e6"/><path d="M-10 -3H10M-10 3H10" ${INK}/>`,
+  clover: `<path d="M0 4 Q2 9 5 12" fill="none" ${INK}/><circle cx="-4.5" cy="-4.5" r="5" fill="#7cc85a" ${INK}/><circle cx="4.5" cy="-4.5" r="5" fill="#7cc85a" ${INK}/><circle cx="-4.5" cy="4.5" r="5" fill="#7cc85a" ${INK}/><circle cx="4.5" cy="4.5" r="5" fill="#7cc85a" ${INK}/><circle cx="0" cy="0" r="2" fill="#a8e08a"/>`,
+  meat: `<path d="M2 0L11 -7" stroke="#151412" stroke-width="7" stroke-linecap="round"/><path d="M2 0L11 -7" stroke="#fff7e6" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="-10" r="3" fill="#fff7e6" ${INK}/><circle cx="14" cy="-6" r="3" fill="#fff7e6" ${INK}/><ellipse cx="-3" cy="3" rx="10" ry="8" fill="#d9654b" ${INK}/><ellipse cx="-6" cy="1" rx="4" ry="2.5" fill="#f2a08a"/>`,
+  cola: `<path d="M-3 -10h6v3c0 3 3 4 3 8c0 3-2 4-2 6c0 2 2 3 2 6v1h-12v-1c0-3 2-4 2-6c0-2-2-3-2-6c0-4 3-5 3-8z" fill="#6b2f1a" ${INK}/><rect x="-5" y="1" width="10" height="4" fill="#e63946"/><rect x="-3.5" y="-13" width="7" height="3.5" rx="1" fill="#e63946" ${INK}/><path d="M-2 -5v4" stroke="#b5684a" stroke-width="1.5" stroke-linecap="round"/>`,
+  fish: `<path d="M7 0L15 -6V6Z" fill="#ff9f43" ${INK}/><ellipse cx="0" cy="0" rx="9" ry="6" fill="#ffb862" ${INK}/><circle cx="-4" cy="-1.5" r="1.4" fill="#151412"/><path d="M1 -3q2 3 0 6" fill="none" stroke="#151412" stroke-width="1.5" stroke-linecap="round"/>`,
+  honey: `<rect x="-9" y="-8" width="18" height="19" rx="5" fill="#f6b93b" ${INK}/><rect x="-8" y="-13" width="16" height="5" rx="2" fill="#c9822b" ${INK}/><path d="M-3 -8v4a1.5 1.5 0 0 0 3 0v-4" fill="#c9822b" stroke="#151412" stroke-width="1.5"/><rect x="-5" y="1" width="10" height="6" rx="1.5" fill="#fff7e6" stroke="#151412" stroke-width="1.5"/><path d="M-6 -3v6" stroke="#fde3a1" stroke-width="2" stroke-linecap="round"/>`,
+};
+const fridge = (body, inside, extra = '') => `<rect x="18" y="112" width="8" height="6" fill="#151412"/><rect x="54" y="112" width="8" height="6" fill="#151412"/>
+  <rect x="8" y="4" width="64" height="110" rx="10" fill="${body}" ${INK}/><path d="M8 32H72" ${INK}/>${extra}
+  <path d="M64 12V24M64 40V58" stroke="#151412" stroke-width="4" stroke-linecap="round"/>
+  <rect x="15" y="38" width="42" height="72" rx="6" fill="${inside}" ${INK}/><path d="M16 64H56M16 88H56" stroke="#9fc4d8" stroke-width="2"/>`;
+const HOME = {
+  dog: ['bone', [[22, 98], [58, 98], [40, 111]], `<rect x="2" y="84" width="76" height="34" rx="12" fill="#bfe08f" ${INK}/>
+    <rect x="14" y="42" width="52" height="42" fill="#f3c68b" ${INK}/><path d="M30 84V66a10 10 0 0 1 20 0V84Z" fill="#6b4428" ${INK}/>
+    <path d="M6 46L40 12L74 46Z" fill="#e86b5a" ${INK}/><path d="M24 36H56" stroke="#c4483a" stroke-width="2"/>`],
+  sprout: ['clover', [[40, 40], [40, 64], [40, 88]], `<rect x="4" y="22" width="72" height="94" rx="14" fill="#a5734a" ${INK}/>
+    <path d="M12 52H68M12 76H68M12 100H68" stroke="#7d5232" stroke-width="3" stroke-linecap="round"/>
+    <rect x="24" y="4" width="32" height="13" rx="3" fill="#fff3d5" ${INK}/><path d="M40 17V24" ${INK}/>`],
+  pig: ['meat', [[36, 52], [36, 76], [36, 99]], fridge('#f4f7fa', '#dff1fb')],
+  pepsi: ['cola', [[36, 51], [36, 75], [36, 98]], fridge('#e63946', '#e9f6fb', '<path d="M14 20q12-7 26 0t26 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>')],
+  crocodile: ['fish', [[30, 44], [48, 66], [30, 88]], `<rect x="4" y="16" width="72" height="98" rx="6" fill="#bfe6f7" ${INK}/>
+    <path d="M6 100H74V112H6Z" fill="#e8c98a"/><path d="M6 28q8-5 17 0t17 0t17 0t17 0" stroke="#7fc3e6" stroke-width="2" fill="none"/>
+    <path d="M64 100q-7-14 1-28q-3 14 3 28" fill="#5fb85f" ${INK}/><circle cx="58" cy="40" r="2.5" fill="none" stroke="#7fc3e6" stroke-width="1.5"/><circle cx="62" cy="32" r="1.8" fill="none" stroke="#7fc3e6" stroke-width="1.5"/>
+    <rect x="1" y="10" width="78" height="8" rx="3" fill="#6d7f8c" ${INK}/>`],
+  bee: ['honey', [[16, 94], [40, 94], [64, 94]], `<path d="M8 6H72" stroke="#7a4a22" stroke-width="4" stroke-linecap="round"/><path d="M40 6V12" ${INK}/>
+    <path d="M40 12C24 12 18 26 19 38C18 54 26 68 40 68C54 68 62 54 61 38C62 26 56 12 40 12Z" fill="#f6c343" ${INK}/>
+    <path d="M25 26H55M20 40H60M23 54H57" stroke="#151412" stroke-width="2" stroke-linecap="round"/><ellipse cx="40" cy="47" rx="6" ry="5" fill="#6b4428" ${INK}/>
+    <rect x="2" y="106" width="76" height="9" rx="3" fill="#c98a4b" ${INK}/>`],
+};
+const homeSvg = (n) => {
+  const [item, slots, base] = HOME[localStorage.getItem(charKey())] || HOME.sprout;
+  return `<svg viewBox="0 0 80 120" aria-hidden="true">${base}${slots.map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="${i < n ? (grown >= 0 && i >= grown ? 'grow' : '') : 'ghost'}">${ITEM[item]}</g></g>`).join('')}</svg>`;
+};
+// 只在本週顯示：今天寫了幾則，同伴旁邊就有幾個
 function drawField(d) {
   const field = document.querySelector('#stage .field');
   if (!field) return;
   const n = landCount(d, todayIndex());
-  field.querySelector('.soil').innerHTML = Array.from({ length: LAND }, (_, i) =>
-    i < n ? `<span class="${grown >= 0 && i >= grown ? 'grow' : ''}">${crop()[0]}</span>` : '<span class="hole"></span>').reverse().join('');
+  field.querySelector('.soil').innerHTML = homeSvg(n);
   field.querySelector('.count').textContent = `${n}/${LAND}`;
   const [, name, unit, place, , , en] = crop();
   field.setAttribute('aria-label', tr(`${place}，今天有 ${n} ${unit}${name}，共 ${LAND} ${unit}`, `Good Land: ${n} of ${LAND} ${en} today`));
   grown = n;
 }
-const fieldHtml = () => `<button type="button" class="field">${tr(crop()[3], 'Good Land')}<div class="soil" style="${crop()[5]}"></div><span class="count"></span></button>`;
+const fieldHtml = () => `<button type="button" class="field">${tr(crop()[3], 'Good Land')}<div class="soil"></div><span class="count"></span></button>`;
 const grewText = (full) => {
   const [, name, unit, place, verb, , en] = crop();
   return full ? tr(`今天的${name}都滿了！`, `All of today's ${en} are here!`) : tr(`${place}${verb}一${unit}${name}！`, `One more ${en}!`);
