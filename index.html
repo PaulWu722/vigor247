@@ -226,8 +226,10 @@ const menuButton = `<button class="plain" id="set" aria-label="${tr('設定', 'S
 const scoreBox = `<div class="score">${tr('總分', 'Total')}<b data-sum="total"></b></div>`;
 const jumpBar = [['god', tr('神人生活', 'God-man')], ['people', tr('福音牧養', 'Gospel')], ['meet', tr('聚會生活', 'Meetings')], ['daily', tr('起床就寢讀書', 'Daily')], ['land', tr('撰寫美地', 'Good Land')]]
   .map(([id, name]) => `<button type="button" class="plain" data-to="s-${id}">${name}</button>`).join('');
+let openLand = null; // 操練表上按「撰寫美地」進到它自己的一頁
 document.getElementById('jump').onclick = (e) => {
   const to = e.target.closest('[data-to]');
+  if (to?.dataset.to === 's-land' && !document.getElementById('s-land')) return openLand?.();
   if (to) document.getElementById(to.dataset.to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
 // 上方區塊：姓名列、角色兩側的上週／下週、下方的日期與週次
@@ -502,8 +504,15 @@ const grewText = (full) => {
   return full ? tr(`今天的${name}都滿了！`, `All of today's ${en} are here!`) : tr(`${verb}一${unit}${name}！`, `One more ${en}!`);
 };
 
+// 撰寫美地自己一頁；服事者看學生時，接在操練表下面
+const landHtml = (d, offset = 0) => `
+  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天寫三則，每寫一則，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Write three a day. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
+    ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
+      ${Array.from({ length: LAND }, (_, k) => `<textarea data-p="goodland.${j}.${k}" rows="2" maxlength="500" aria-label="${dayName(x)} ${tr(`美地第${k + 1}則`, `Good Land ${k + 1}`)}">${esc(d.goodland?.[j]?.[k])}</textarea>`).join('')}</details>`).join('')}
+  </section>`;
+
 /* ---------- 操練表 ---------- */
-function formHtml(d, offset = 0) {
+function formHtml(d) {
   const s = (i, list) => (d[list]?.[i]) ?? '';
   return `
   <section id="s-god"><h2>${tr('神人生活', 'God-man living')} <small>${tr('每格2分', '2 pts per box')}</small></h2><table>
@@ -531,11 +540,6 @@ function formHtml(d, offset = 0) {
       <input type="time" data-p="sleep.${j}" aria-label="${dayName(x)} ${tr('就寢時間', 'bed time')}" value="${esc(s(j, 'sleep'))}">
       <input type="number" data-p="study.${j}" aria-label="${dayName(x)} ${tr('讀書時數', 'study hours')}" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
     <b>${tr('本週讀書總時數：', 'Study this week: ')}<span data-sum="study"></span> ${tr('小時', 'hours')}</b></section>
-
-  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr(`每天寫三則，每寫一則，${crop()[3]}就${crop()[4]}一${crop()[2]}${crop()[1]}`, `Write three a day. Each one adds a ${crop()[6]} to your Good Land.`)}</small></h2>
-    ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
-      ${Array.from({ length: LAND }, (_, k) => `<textarea data-p="goodland.${j}.${k}" rows="2" maxlength="500" aria-label="${dayName(x)} ${tr(`美地第${k + 1}則`, `Good Land ${k + 1}`)}">${esc(d.goodland?.[j]?.[k])}</textarea>`).join('')}</details>`).join('')}
-  </section>
 
   <section>
     ${[['offer', tr('操練財物奉獻', 'Material offering')], ['call', tr('打電話關心家人', 'Called family')], ['clean', tr('打掃整潔', 'Cleaning')]].map(([k, name]) =>
@@ -592,7 +596,7 @@ async function showWeek(me, offset) {
   status('');
   const data = row?.data || {};
   app.innerHTML = `<section><h3 style="margin-top:0">${tr('本週進度', "This week's progress")}</h3><div class="bar"><i></i></div></section>
-    <div id="form">${formHtml(data, offset)}</div>
+    <div id="form">${formHtml(data)}</div>
     <section><h2>${tr('服事者的交通', 'From your serving one')}</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : `<small>${tr('本週還沒有回覆', 'No reply yet this week')}</small>`}</div></section>`;
   weekHead(`<span class="who">${esc(me.name)}${tr(esc(me.gender), ' ' + tr(me.gender))}<small>${tr(esc(me.school))}</small></span>
       ${menuButton}`, offset, {
@@ -618,8 +622,32 @@ async function showWeek(me, offset) {
   const leave = async (next) => { await flush(); if (!pending) next(); };
   document.querySelectorAll('#stage [data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
   document.getElementById('set').onclick = () => toggleMenu(() => showWeek(me, offset), leave);
+  openLand = () => leave(() => showLand(me, offset, data));
   const field = document.querySelector('#stage .field');
-  if (field) field.onclick = () => { const s = document.getElementById('s-land'); s.querySelectorAll('details')[todayIndex()].open = true; s.scrollIntoView({ behavior: 'smooth' }); };
+  if (field) field.onclick = openLand;
+}
+
+/* ---------- 撰寫美地：自己一頁，角色和田留在上面，寫的時候看得到田裡長東西 ---------- */
+function showLand(me, offset, data) {
+  status('');
+  openLand = null;
+  const week = ymd(monday(offset));
+  app.innerHTML = `<section><button class="plain" id="back">${tr('‹ 回操練表', '‹ Back to log')}</button></section>${landHtml(data, offset)}`;
+  setHead('', offset === 0 ? fieldHtml() : '');
+  grown = -1;
+  updateSums(data);
+  scrollTo(0, 0);
+  document.getElementById('s-land').oninput = (e) => {
+    const before = landCount(data, todayIndex());
+    setPath(data, e.target.dataset.p, e.target.value);
+    const land = landCount(data, todayIndex());
+    if (offset === 0 && land > before) say(grewText(land === LAND));
+    updateSums(data);
+    pending = { p_phone: me.phone, p_week: week, p_data: data };
+    clearTimeout(timer);
+    timer = setTimeout(flush, 800);
+  };
+  document.getElementById('back').onclick = async () => { await flush(); if (!pending) showWeek(me, offset); };
 }
 
 /* ---------- 服事者 ---------- */
@@ -664,10 +692,11 @@ async function showStaffList(auth, offset) {
 
 function showStudent(auth, offset, s) {
   const data = s.data || {};
+  openLand = null;
   setHead();
   app.innerHTML = `<section><button class="plain" id="back">${tr('‹ 回名單', '‹ Back to list')}</button>
       <h2>${esc(s.name)} ${tr(esc(s.gender))}・${tr(esc(s.school))}</h2>${data.weekNo ? `${tr('第', 'Week')} ${esc(data.weekNo)} ${tr('週', '')}　` : ''}<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></section>
-    <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data, offset)}</fieldset>
+    <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data)}${landHtml(data, offset)}</fieldset>
     <section><h2>${tr('服事者的交通', 'Your reply')}</h2><form id="f">
       <textarea name="comment" rows="4" maxlength="2000" aria-label="${tr('給建議', 'Write advice')}">${esc(s.comment)}</textarea>
       <button>${tr('送出建議', 'Send')}</button></form></section>`;
