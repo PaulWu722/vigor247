@@ -139,6 +139,17 @@
   .bar { height: 10px; border-radius: 9px; background: rgba(120,120,120,.18); overflow: hidden; margin-top: 4px; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .5s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+  /* 撰寫美地：角色旁的胡蘿蔔田，每寫一則長一根 */
+  button.field, .dark button.field { background: #fff; color: #151412; border: 2px solid currentColor; border-radius: 14px; padding: 6px 8px; line-height: 1.2; font-size: 13px; font-weight: 600; text-align: center; }
+  .field .soil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px auto 2px; padding: 4px 6px; background: #9a6a3f; border-radius: 10px; }
+  .field .soil span { display: block; width: 26px; height: 26px; font-size: 20px; line-height: 26px; }
+  .field .soil .hole { width: 14px; height: 6px; margin: 10px 6px; border-radius: 50%; background: #5e3d20; }
+  .field .soil .grow { animation: sprout .8s; }
+  @keyframes sprout { from { transform: translateY(12px) scale(.2); opacity: 0; } 60% { transform: translateY(-4px) scale(1.15); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .field .soil .grow { animation: none; } }
+  #s-land details { border-top: 1px solid rgba(20,18,24,.1); padding: 6px 0; }
+  #s-land summary { cursor: pointer; font-weight: 600; }
+  #s-land textarea { margin-top: 6px; }
 
 </style>
 </head>
@@ -172,6 +183,7 @@ const EN = {
   主日聚會: "Lord's Day meeting", 邀約人: 'Invited someone', 申言稿: 'Prophecy draft', 主日申言: "Prophesied on Lord's Day", 禱告聚會: 'Prayer meeting', 讀經排: 'Bible reading group', 週六集中聚集: 'Saturday gathering',
   碎渣收集犬: 'Crumb Puppy', 國度種子: 'Kingdom Seed', 活力豬小排: 'Vigor Piggy', 平安喜樂水: 'Peace & Joy Soda', 人生奧蜜蜂: 'Mystery Bee', 五餅鱷魚: 'Five Loaves Croc',
   '加油！': 'Keep going!', '今天晨興了嗎？': 'Morning revival today?', 我們一起竭力往前: "Let's press on together", 有你真好: 'Glad you are here', 記得找活力伴禱告: 'Pray with your companion', 今天早點睡喔: 'Sleep early tonight',
+  撰寫美地: 'Write the Good Land', 胡蘿蔔田: 'Carrot field', '長出一根胡蘿蔔！': 'A carrot grew!', '今天的胡蘿蔔都長滿了！': 'All of today\'s carrots have grown!',
   好土小牧場: 'Good Soil Farm', 奶油方格手帳: 'Cream Grid', 杏桃色晨曦: 'Apricot Dawn', 櫻桃野餐布: 'Cherry Picnic', 薄荷海灣: 'Mint Bay', 薰衣草星夜: 'Lavender Night', 像素闖關草原: 'Pixel Meadow', 小雛菊植物誌: 'Daisy Garden', 深色夜間: 'Dark Mode', 神心渴望: "God's Heart's Desire", 羨慕做得勝者: 'Longing to Be an Overcomer',
 };
 const tr = (zh, en) => (isEn ? en ?? EN[zh] ?? zh : zh);
@@ -212,18 +224,18 @@ function setHead(top = '', prev = '', next = '', when = '', jump = '') {
 }
 const menuButton = `<button class="plain" id="set" aria-label="${tr('設定', 'Settings')}"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16"/></svg></button>`;
 const scoreBox = `<div class="score">${tr('總分', 'Total')}<b data-sum="total"></b></div>`;
-const jumpBar = [['god', tr('神人生活', 'God-man')], ['people', tr('福音牧養', 'Gospel')], ['meet', tr('聚會生活', 'Meetings')], ['daily', tr('起床就寢讀書', 'Daily')]]
+const jumpBar = [['god', tr('神人生活', 'God-man')], ['people', tr('福音牧養', 'Gospel')], ['meet', tr('聚會生活', 'Meetings')], ['daily', tr('起床就寢讀書', 'Daily')], ['land', tr('撰寫美地', 'Good Land')]]
   .map(([id, name]) => `<button type="button" class="plain" data-to="s-${id}">${name}</button>`).join('');
 document.getElementById('jump').onclick = (e) => {
   const to = e.target.closest('[data-to]');
   if (to) document.getElementById(to.dataset.to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
 // 上方區塊：姓名列、角色兩側的上週／下週、下方的日期與週次
-function weekHead(top, offset, { week = '', side = '', jump = '' } = {}) {
+function weekHead(top, offset, { week = '', side = '', jump = '', prev = '' } = {}) {
   const a = monday(offset), b = monday(offset);
   b.setDate(b.getDate() + 6);
   const f = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
-  setHead(top, '', side,
+  setHead(top, prev, side,
     `<button class="plain" data-go="-1">${tr('‹ 上週', '‹ Prev')}</button><span>${f(a)}～${f(b)}</span>${week}
      <button class="plain" data-go="1" ${offset >= 0 ? 'disabled style="opacity:.3"' : ''}>${tr('下週 ›', 'Next ›')}</button>`, jump);
 }
@@ -456,8 +468,27 @@ function enter(me) {
   withChar(() => showWeek(me, 0));
 }
 
+/* ---------- 撰寫美地：每天三則，每寫一則胡蘿蔔田就長一根 ---------- */
+const LAND = 3;
+const todayIndex = () => (new Date().getDay() + 6) % 7;
+const landCount = (d, j) => (d.goodland?.[j] || []).slice(0, LAND).filter((t) => String(t ?? '').trim()).length;
+const carrots = (n) => '🥕'.repeat(n) + '·'.repeat(LAND - n);
+let grown = -1;
+// 只在本週顯示：今天寫了幾則，就有幾根胡蘿蔔
+function drawField(d) {
+  const field = document.querySelector('#stage .field');
+  if (!field) return;
+  const n = landCount(d, todayIndex());
+  field.querySelector('.soil').innerHTML = Array.from({ length: LAND }, (_, i) =>
+    i < n ? `<span class="${grown >= 0 && i >= grown ? 'grow' : ''}">🥕</span>` : '<span class="hole"></span>').reverse().join('');
+  field.querySelector('.count').textContent = `${n}/${LAND}`;
+  field.setAttribute('aria-label', tr(`胡蘿蔔田，今天長了 ${n} 根，共 ${LAND} 根`, `Carrot field: ${n} of ${LAND} carrots today`));
+  grown = n;
+}
+const fieldHtml = `<button type="button" class="field">${tr('胡蘿蔔田', 'Carrots')}<div class="soil"></div><span class="count"></span></button>`;
+
 /* ---------- 操練表 ---------- */
-function formHtml(d) {
+function formHtml(d, offset = 0) {
   const s = (i, list) => (d[list]?.[i]) ?? '';
   return `
   <section id="s-god"><h2>${tr('神人生活', 'God-man living')} <small>${tr('每格2分', '2 pts per box')}</small></h2><table>
@@ -486,6 +517,11 @@ function formHtml(d) {
       <input type="number" data-p="study.${j}" aria-label="${dayName(x)} ${tr('讀書時數', 'study hours')}" min="0" max="24" step="0.5" value="${esc(s(j, 'study'))}"></div>`).join('')}
     <b>${tr('本週讀書總時數：', 'Study this week: ')}<span data-sum="study"></span> ${tr('小時', 'hours')}</b></section>
 
+  <section id="s-land"><h2>${tr('撰寫美地', 'Write the Good Land')} <small>${tr('每天寫三則，每寫一則胡蘿蔔田就長出一根胡蘿蔔', 'Write three a day. Each one grows a carrot in your field.')}</small></h2>
+    ${DAYS.map((x, j) => `<details ${offset === 0 && j === todayIndex() ? 'open' : ''}><summary>${dayName(x)}　<span data-sum="land${j}"></span></summary>
+      ${Array.from({ length: LAND }, (_, k) => `<textarea data-p="goodland.${j}.${k}" rows="2" maxlength="500" aria-label="${dayName(x)} ${tr(`美地第${k + 1}則`, `Good Land ${k + 1}`)}">${esc(d.goodland?.[j]?.[k])}</textarea>`).join('')}</details>`).join('')}
+  </section>
+
   <section>
     ${[['offer', tr('操練財物奉獻', 'Material offering')], ['call', tr('打電話關心家人', 'Called family')], ['clean', tr('打掃整潔', 'Cleaning')]].map(([k, name]) =>
       `<label><input type="checkbox" data-p="${k}" ${d[k] ? 'checked' : ''}> ${name}</label>`).join('')}
@@ -502,9 +538,11 @@ function updateSums(d) {
   const values = { meet: s.meet, total: s.total, study: s.study };
   s.god.forEach((v, i) => { values['god' + i] = v; });
   s.people.forEach((v, i) => { values['people' + i] = v; });
+  DAYS.forEach((_, j) => { values['land' + j] = carrots(landCount(d, j)); });
   document.querySelectorAll('[data-sum]').forEach((el) => { el.textContent = values[el.dataset.sum]; });
   const bar = app.querySelector('.bar i');
   if (bar) bar.style.width = (s.total / 125) * 100 + '%';
+  drawField(d);
 }
 
 function setPath(obj, path, value) {
@@ -539,19 +577,22 @@ async function showWeek(me, offset) {
   status('');
   const data = row?.data || {};
   app.innerHTML = `<section><h3 style="margin-top:0">${tr('本週進度', "This week's progress")}</h3><div class="bar"><i></i></div></section>
-    <div id="form">${formHtml(data)}</div>
+    <div id="form">${formHtml(data, offset)}</div>
     <section><h2>${tr('服事者的交通', 'From your serving one')}</h2><div style="white-space:pre-wrap">${row?.comment ? esc(row.comment) + `\n<small>— ${esc(row.comment_by)}</small>` : `<small>${tr('本週還沒有回覆', 'No reply yet this week')}</small>`}</div></section>`;
   weekHead(`<span class="who">${esc(me.name)}${tr(esc(me.gender), ' ' + tr(me.gender))}<small>${tr(esc(me.school))}</small></span>
       ${menuButton}`, offset, {
     week: `<label style="margin:0">${tr('第', 'Week')} <input data-p="weekNo" inputmode="numeric" maxlength="3" aria-label="${tr('第幾週', 'Week number')}" value="${esc(data.weekNo)}"> ${tr('週', '')}</label>`,
-    side: scoreBox, jump: jumpBar });
+    side: scoreBox, jump: jumpBar, prev: offset === 0 ? fieldHtml : '' });
+  grown = -1;
   updateSums(data);
   const onInput = (e) => {
     const el = e.target;
-    const before = score(data).total;
+    const before = score(data).total, landBefore = landCount(data, todayIndex());
     setPath(data, el.dataset.p, el.type === 'checkbox' ? el.checked : el.value);
     const gain = score(data).total - before;
     if (el.type === 'checkbox' && el.checked) say(gain > 0 ? tr(`讚，+${gain} 分`, `Nice, +${gain} pts`) : tr('很好！', 'Good!'));
+    const land = landCount(data, todayIndex());
+    if (offset === 0 && land > landBefore) say(tr(land === LAND ? '今天的胡蘿蔔都長滿了！' : '長出一根胡蘿蔔！'));
     updateSums(data);
     pending = { p_phone: me.phone, p_week: week, p_data: data };
     clearTimeout(timer);
@@ -562,6 +603,8 @@ async function showWeek(me, offset) {
   const leave = async (next) => { await flush(); if (!pending) next(); };
   document.querySelectorAll('#stage [data-go]').forEach((b) => { b.onclick = () => leave(() => showWeek(me, offset + Number(b.dataset.go))); });
   document.getElementById('set').onclick = () => toggleMenu(() => showWeek(me, offset), leave);
+  const field = document.querySelector('#stage .field');
+  if (field) field.onclick = () => { const s = document.getElementById('s-land'); s.querySelectorAll('details')[todayIndex()].open = true; s.scrollIntoView({ behavior: 'smooth' }); };
 }
 
 /* ---------- 服事者 ---------- */
@@ -609,7 +652,7 @@ function showStudent(auth, offset, s) {
   setHead();
   app.innerHTML = `<section><button class="plain" id="back">${tr('‹ 回名單', '‹ Back to list')}</button>
       <h2>${esc(s.name)} ${tr(esc(s.gender))}・${tr(esc(s.school))}</h2>${data.weekNo ? `${tr('第', 'Week')} ${esc(data.weekNo)} ${tr('週', '')}　` : ''}<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></section>
-    <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data)}</fieldset>
+    <fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${formHtml(data, offset)}</fieldset>
     <section><h2>${tr('服事者的交通', 'Your reply')}</h2><form id="f">
       <textarea name="comment" rows="4" maxlength="2000" aria-label="${tr('給建議', 'Write advice')}">${esc(s.comment)}</textarea>
       <button>${tr('送出建議', 'Send')}</button></form></section>`;
